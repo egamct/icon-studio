@@ -84,14 +84,25 @@
           </label>
         </div>
       </div>
-      <p class="text-xs text-gray-500 mb-3">アイコンをタップすると登録したGitHub URLを開きます（消えた場合は「復元」から戻せます）</p>
+      <p class="text-xs text-gray-500 mb-3">アイコンをタップすると登録したGitHub URLを開きます。「編集」ボタンからデザインやURLの再編集ができます。</p>
       <div id="launcherGrid" class="grid grid-cols-3 sm:grid-cols-5 gap-3">
         <!-- JSで描画 -->
       </div>
     </section>
 
+    <!-- 編集中バナー -->
+    <div id="editingBanner" class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-3 flex items-center justify-between gap-2 shadow-sm">
+      <div class="flex items-center gap-2 text-xs text-amber-900 font-bold">
+        <span class="px-2 py-0.5 bg-amber-400 text-amber-950 rounded-full text-[10px]">編集中</span>
+        <span id="editingTargetName">My GitHub App</span>
+      </div>
+      <button type="button" onclick="cancelEdit()" class="text-xs bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold px-2.5 py-1 rounded-lg transition">
+        新規作成に戻る
+      </button>
+    </div>
+
     <!-- 1. アプリ名とGitHubリンク設定 -->
-    <section class="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 space-y-3">
+    <section id="editorSection1" class="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 space-y-3">
       <div class="flex items-center justify-between">
         <div class="flex items-center gap-2">
           <span class="w-6 h-6 rounded-full bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center">1</span>
@@ -267,10 +278,17 @@
         <h2 class="font-bold text-sm sm:text-base text-gray-900">保存 ＆ アプリとして書き出し</h2>
       </div>
 
-      <button type="button" onclick="saveToLauncher()"
+      <button type="button" id="saveLauncherBtn" onclick="saveToLauncher()"
         class="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-bold text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-2">
-        <span>＋ マイ・ランチャーに登録する</span>
+        <span id="saveLauncherBtnText">＋ マイ・ランチャーに登録する</span>
       </button>
+
+      <div id="saveAsNewWrap" class="hidden">
+        <button type="button" onclick="saveAsNewToLauncher()"
+          class="w-full py-2.5 px-4 bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-300 font-bold text-xs rounded-xl transition">
+          ＋ 編集内容を別の新しいアイコンとして追加登録する
+        </button>
+      </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
         <button type="button" onclick="downloadStandaloneHtml()"
@@ -372,9 +390,11 @@
       bgType: 'gradient',
       mode: 'text',
       uploadedImg: null,
+      uploadedImgDataUrl: null,
       drawPaths: [],
       currentPath: null,
-      isDrawing: false
+      isDrawing: false,
+      editingIndex: null
     };
 
     const canvas = document.getElementById('iconCanvas');
@@ -388,7 +408,7 @@
       window._toastTimer = setTimeout(() => t.classList.add('hidden'), 2600);
     }
 
-    function setBgType(type) {
+    function setBgType(type, skipUpdate = false) {
       state.bgType = type;
       const btnGrad = document.getElementById('bgTypeGradient');
       const btnSolid = document.getElementById('bgTypeSolid');
@@ -406,7 +426,7 @@
         c2Wrap.classList.add('hidden');
         angleWrap.classList.add('hidden');
       }
-      updateAll();
+      if (!skipUpdate) updateAll();
     }
 
     function applyPreset(c1, c2) {
@@ -415,7 +435,7 @@
       setBgType('gradient');
     }
 
-    function setMode(mode) {
+    function setMode(mode, skipUpdate = false) {
       state.mode = mode;
       ['text', 'draw', 'image'].forEach(m => {
         const tab = document.getElementById('tab' + m.charAt(0).toUpperCase() + m.slice(1));
@@ -428,7 +448,7 @@
           panel.classList.add('hidden');
         }
       });
-      updateAll();
+      if (!skipUpdate) updateAll();
     }
 
     function setEmoji(val) {
@@ -441,14 +461,39 @@
       if (!file) return;
       const reader = new FileReader();
       reader.onload = function(ev) {
-        const img = new Image();
-        img.onload = function() {
-          state.uploadedImg = img;
-          updateAll();
-        };
-        img.src = ev.target.result;
+        loadImageFromDataUrl(ev.target.result);
       };
       reader.readAsDataURL(file);
+    }
+
+    function loadImageFromDataUrl(dataUrl, callback) {
+      const img = new Image();
+      img.onload = function() {
+        // 保存容量節約のため最大256pxに縮小保持
+        const maxDim = 256;
+        if (img.width > maxDim || img.height > maxDim) {
+          const off = document.createElement('canvas');
+          const ratio = Math.min(maxDim / img.width, maxDim / img.height);
+          off.width = Math.round(img.width * ratio);
+          off.height = Math.round(img.height * ratio);
+          off.getContext('2d').drawImage(img, 0, 0, off.width, off.height);
+          const resizedUrl = off.toDataURL('image/png');
+          const smallImg = new Image();
+          smallImg.onload = function() {
+            state.uploadedImg = smallImg;
+            state.uploadedImgDataUrl = resizedUrl;
+            updateAll();
+            if (callback) callback();
+          };
+          smallImg.src = resizedUrl;
+        } else {
+          state.uploadedImg = img;
+          state.uploadedImgDataUrl = dataUrl;
+          updateAll();
+          if (callback) callback();
+        }
+      };
+      img.src = dataUrl;
     }
 
     function clearDrawing() {
@@ -616,6 +661,102 @@
     canvas.addEventListener('touchmove', moveDraw, { passive: false });
     window.addEventListener('touchend', endDraw);
 
+    // 編集状態のUI更新
+    function updateEditModeUI() {
+      const banner = document.getElementById('editingBanner');
+      const saveBtn = document.getElementById('saveLauncherBtn');
+      const saveBtnText = document.getElementById('saveLauncherBtnText');
+      const saveAsNewWrap = document.getElementById('saveAsNewWrap');
+      const items = getLauncherItems();
+
+      if (state.editingIndex !== null && items[state.editingIndex]) {
+        banner.classList.remove('hidden');
+        document.getElementById('editingTargetName').textContent = items[state.editingIndex].name;
+        saveBtn.className = 'w-full py-3 px-4 bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-amber-950 font-bold text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-2';
+        saveBtnText.textContent = '✓ 編集内容を上書き保存する';
+        saveAsNewWrap.classList.remove('hidden');
+      } else {
+        state.editingIndex = null;
+        banner.classList.add('hidden');
+        saveBtn.className = 'w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-bold text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-2';
+        saveBtnText.textContent = '＋ マイ・ランチャーに登録する';
+        saveAsNewWrap.classList.add('hidden');
+      }
+    }
+
+    function editLauncherItem(idx) {
+      const items = getLauncherItems();
+      const item = items[idx];
+      if (!item) return;
+
+      state.editingIndex = idx;
+      document.getElementById('appNameInput').value = item.name || 'My GitHub App';
+      document.getElementById('appUrlInput').value = item.url || 'https://github.com/';
+
+      if (item.config) {
+        const cfg = item.config;
+        document.getElementById('bgColor1').value = cfg.bgColor1 || '#4f46e5';
+        document.getElementById('bgColor2').value = cfg.bgColor2 || '#9333ea';
+        document.getElementById('gradientAngle').value = cfg.gradientAngle !== undefined ? cfg.gradientAngle : 135;
+        document.getElementById('cornerRadius').value = cfg.cornerRadius !== undefined ? cfg.cornerRadius : 22;
+        setBgType(cfg.bgType || 'gradient', true);
+
+        document.getElementById('iconText').value = cfg.iconText !== undefined ? cfg.iconText : '🚀';
+        document.getElementById('textColor').value = cfg.textColor || '#ffffff';
+        document.getElementById('fontSize').value = cfg.fontSize !== undefined ? cfg.fontSize : 56;
+        document.getElementById('imageScale').value = cfg.imageScale !== undefined ? cfg.imageScale : 100;
+
+        state.drawPaths = cfg.drawPaths ? JSON.parse(JSON.stringify(cfg.drawPaths)) : [];
+        const targetMode = cfg.mode || 'text';
+        setMode(targetMode, true);
+
+        if (targetMode === 'image' && cfg.uploadedImgDataUrl) {
+          loadImageFromDataUrl(cfg.uploadedImgDataUrl);
+        } else {
+          state.uploadedImg = null;
+          state.uploadedImgDataUrl = null;
+          updateAll();
+        }
+      } else {
+        // 旧バージョンで登録されたアイテム（config未保存）の場合：既存アイコン画像をベースに編集可能にする
+        state.drawPaths = [];
+        document.getElementById('cornerRadius').value = 0;
+        document.getElementById('imageScale').value = 100;
+        setMode('image', true);
+        loadImageFromDataUrl(item.icon);
+      }
+
+      updateEditModeUI();
+      renderLauncher();
+      document.getElementById('editingBanner').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      showToast('「' + item.name + '」を編集モードで読み込みました');
+    }
+
+    function cancelEdit() {
+      state.editingIndex = null;
+      resetForm(true);
+      updateEditModeUI();
+      renderLauncher();
+      showToast('新規作成モードに戻りました');
+    }
+
+    function captureCurrentConfig() {
+      return {
+        bgType: state.bgType,
+        bgColor1: document.getElementById('bgColor1').value,
+        bgColor2: document.getElementById('bgColor2').value,
+        gradientAngle: parseInt(document.getElementById('gradientAngle').value, 10),
+        cornerRadius: parseInt(document.getElementById('cornerRadius').value, 10),
+        mode: state.mode,
+        iconText: document.getElementById('iconText').value,
+        textColor: document.getElementById('textColor').value,
+        fontSize: parseInt(document.getElementById('fontSize').value, 10),
+        drawPaths: state.mode === 'draw' ? JSON.parse(JSON.stringify(state.drawPaths)) : [],
+        imageScale: parseInt(document.getElementById('imageScale').value, 10),
+        uploadedImgDataUrl: state.mode === 'image' ? state.uploadedImgDataUrl : null
+      };
+    }
+
     // ランチャー管理（軽量化保存）
     function getLauncherItems() {
       try {
@@ -668,20 +809,30 @@
         return;
       }
 
-      grid.innerHTML = items.map((item, idx) => `
-        <div class="bg-gray-50 border border-gray-200 rounded-xl p-2 flex flex-col items-center text-center relative group">
+      grid.innerHTML = items.map((item, idx) => {
+        const isEditing = state.editingIndex === idx;
+        const cardBorder = isEditing ? 'border-amber-400 bg-amber-50/60 ring-2 ring-amber-300' : 'border-gray-200 bg-gray-50';
+        return `
+        <div class="${cardBorder} border rounded-xl p-2 flex flex-col items-center text-center relative group transition">
           <button type="button" onclick="deleteLauncherItem(${idx})" title="削除"
             class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center shadow">✕</button>
           <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="flex flex-col items-center w-full">
             <img src="${item.icon}" alt="${escapeHtml(item.name)}" class="w-12 h-12 rounded-xl shadow-sm object-cover mb-1.5 border border-gray-200" />
             <span class="text-[11px] font-bold text-gray-800 truncate w-full">${escapeHtml(item.name)}</span>
           </a>
-          <button type="button" onclick="setAsAppIcon(${idx})"
-            class="mt-1.5 w-full py-0.5 px-1 bg-white hover:bg-indigo-50 text-indigo-600 border border-indigo-200 rounded text-[9px] font-bold transition">
-            アプリに設定
-          </button>
+          <div class="mt-1.5 w-full grid grid-cols-2 gap-1">
+            <button type="button" onclick="editLauncherItem(${idx})"
+              class="py-0.5 px-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 rounded text-[9px] font-bold transition">
+              編集
+            </button>
+            <button type="button" onclick="setAsAppIcon(${idx})"
+              class="py-0.5 px-1 bg-white hover:bg-indigo-50 text-indigo-600 border border-indigo-200 rounded text-[9px] font-bold transition">
+              適用
+            </button>
+          </div>
         </div>
-      `).join('');
+      `;
+      }).join('');
     }
 
     function setAsAppIcon(idx) {
@@ -702,21 +853,52 @@
         url = 'https://' + url;
       }
 
-      // 192x192pxの軽量PNGとして保存
       const iconData = getOptimizedDataUrl(192, true);
+      const config = captureCurrentConfig();
       const items = getLauncherItems();
-      items.unshift({ id: Date.now(), name, url, icon: iconData });
 
-      if (saveLauncherItems(items)) {
-        applyIconToThisApp(iconData);
-        renderLauncher();
-        showToast('マイ・ランチャーに登録しました！');
+      if (state.editingIndex !== null && items[state.editingIndex]) {
+        // 既存アイテムを上書き更新
+        items[state.editingIndex] = {
+          ...items[state.editingIndex],
+          name,
+          url,
+          icon: iconData,
+          config
+        };
+        if (saveLauncherItems(items)) {
+          applyIconToThisApp(iconData);
+          state.editingIndex = null;
+          updateEditModeUI();
+          renderLauncher();
+          showToast('変更を上書き保存しました！');
+        }
+      } else {
+        // 新規追加
+        items.unshift({ id: Date.now(), name, url, icon: iconData, config });
+        if (saveLauncherItems(items)) {
+          applyIconToThisApp(iconData);
+          renderLauncher();
+          showToast('マイ・ランチャーに登録しました！');
+        }
       }
+    }
+
+    function saveAsNewToLauncher() {
+      state.editingIndex = null;
+      updateEditModeUI();
+      saveToLauncher();
     }
 
     function deleteLauncherItem(idx) {
       const items = getLauncherItems();
       items.splice(idx, 1);
+      if (state.editingIndex === idx) {
+        state.editingIndex = null;
+        updateEditModeUI();
+      } else if (state.editingIndex !== null && state.editingIndex > idx) {
+        state.editingIndex -= 1;
+      }
       saveLauncherItems(items);
       renderLauncher();
       showToast('削除しました');
@@ -750,6 +932,8 @@
             if (parsed.length > 0 && parsed[0].icon) {
               applyIconToThisApp(parsed[0].icon);
             }
+            state.editingIndex = null;
+            updateEditModeUI();
             renderLauncher();
             showToast(parsed.length + '件のアイコンを復元しました！');
           }
@@ -833,15 +1017,21 @@
       });
     }
 
-    function resetForm() {
+    function resetForm(silent = false) {
       document.getElementById('appNameInput').value = 'My GitHub App';
       document.getElementById('appUrlInput').value = 'https://github.com/';
       document.getElementById('iconText').value = '🚀';
+      document.getElementById('textColor').value = '#ffffff';
+      document.getElementById('fontSize').value = 56;
+      document.getElementById('cornerRadius').value = 22;
+      document.getElementById('gradientAngle').value = 135;
+      document.getElementById('imageScale').value = 100;
       state.drawPaths = [];
       state.uploadedImg = null;
+      state.uploadedImgDataUrl = null;
       applyPreset('#4f46e5', '#9333ea');
       setMode('text');
-      showToast('入力をリセットしました');
+      if (!silent) showToast('入力をリセットしました');
     }
 
     function escapeHtml(str) {
