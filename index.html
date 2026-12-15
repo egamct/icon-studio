@@ -2,1161 +2,938 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>GitIcon Studio - 自作アイコン＆GitHubアプリランチャー作成</title>
-  <!-- Tailwind CSS -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GitIcon Studio - 自作アイコン＆GitHubアプリランチャー</title>
+  <link id="dynamic-favicon" rel="icon" type="image/png" href="" />
+  <link id="dynamic-apple-icon" rel="apple-touch-icon" href="" />
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- アプリ自身の動的アイコン設定用リンク要素 -->
-  <link id="dynamicFavicon" rel="icon" type="image/png" href="" />
-  <link id="dynamicAppleTouchIcon" rel="apple-touch-icon" href="" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="GitIcon Studio" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <!-- Google Fonts: Inter & Noto Sans JP -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
   <style>
-    html, body {
-      width: 100%;
-      min-height: 100dvh;
-      margin: 0;
-      padding: 0;
-      overflow-x: hidden;
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-      font-family: 'Inter', 'Noto Sans JP', sans-serif;
-      background-color: #f8fafc;
-      color: #0f172a;
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+      background-color: #f3f4f6;
+      -webkit-tap-highlight-color: transparent;
+    }
+    input[type="text"], input[type="url"], select, textarea {
+      font-size: 16px !important;
     }
     .checkerboard {
       background-color: #ffffff;
-      background-image: 
-        linear-gradient(45deg, #e2e8f0 25%, transparent 25%), 
-        linear-gradient(-45deg, #e2e8f0 25%, transparent 25%), 
-        linear-gradient(45deg, transparent 75%, #e2e8f0 75%), 
-        linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
+      background-image:
+        linear-gradient(45deg, #e5e7eb 25%, transparent 25%),
+        linear-gradient(-45deg, #e5e7eb 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #e5e7eb 75%),
+        linear-gradient(-45deg, transparent 75%, #e5e7eb 75%);
       background-size: 16px 16px;
-      background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
     }
-    #iconCanvas {
+    #previewWindow {
+      position: fixed;
+      right: 12px;
+      bottom: 12px;
+      width: 172px;
+      z-index: 50;
       touch-action: none;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.25), 0 4px 10px -2px rgba(0, 0, 0, 0.1);
     }
-    #previewDragHandle {
-      touch-action: none;
+    #previewHeader {
       cursor: grab;
+      user-select: none;
     }
-    #previewDragHandle:active {
+    #previewHeader:active {
       cursor: grabbing;
-    }
-    input, textarea, select {
-      font-size: 16px !important;
-    }
-    @media (min-width: 640px) {
-      input, textarea, select {
-        font-size: 14px !important;
-      }
     }
   </style>
 </head>
-<body class="w-full block">
+<body class="text-gray-800 pb-64">
 
   <!-- ヘッダー -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div id="headerAppIconBox" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white font-bold text-xl shadow-sm overflow-hidden shrink-0">
-          <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
-          </svg>
-        </div>
-        <div class="truncate">
-          <h1 class="text-base sm:text-xl font-extrabold tracking-tight text-slate-900 truncate">GitIcon Studio</h1>
-          <p class="text-[11px] text-slate-500 hidden sm:block">自作アイコン作成 ＆ GitHubリンク専用アプリ化ツール</p>
-        </div>
+  <header class="bg-white border-b border-gray-200 sticky top-0 z-30">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <img id="headerAppIcon" src="" alt="App Icon" class="w-8 h-8 rounded-lg shadow-sm border border-gray-200 object-cover bg-indigo-600" />
+        <h1 class="font-bold text-base sm:text-lg text-gray-900 tracking-tight">GitIcon Studio</h1>
       </div>
-      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <button id="openGuideBtn" type="button" class="inline-flex items-center gap-1 px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 transition">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-          </svg>
-          <span>使い方</span>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="openHelpModal()" class="text-xs bg-indigo-50 text-indigo-700 hover:bg-indigo-100 font-medium px-2.5 py-1.5 rounded-full transition">
+          ⓘ 使い方
         </button>
-        <button id="togglePreviewBtn" type="button" class="inline-flex items-center gap-1 px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition" title="プレビュー位置リセット">
-          <span>位置リセット</span>
+        <button type="button" onclick="resetPreviewPosition()" class="text-xs bg-gray-100 text-gray-700 hover:bg-gray-200 font-medium px-2.5 py-1.5 rounded-full transition">
+          位置リセット
         </button>
       </div>
     </div>
   </header>
 
-  <!-- トースト通知エリア -->
-  <div id="toastContainer" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-[92%] max-w-sm"></div>
+  <main class="max-w-3xl mx-auto px-4 pt-4 space-y-5">
 
-  <!-- ライブプレビュー（独立したフローティング別枠＆ドラッグ移動可能） -->
-  <aside id="floatingPreviewWindow" class="fixed bottom-4 right-4 z-40 w-[165px] sm:w-[205px] bg-white/95 backdrop-blur-md border-2 border-indigo-300 rounded-2xl shadow-2xl overflow-hidden select-none">
-    <div id="previewDragHandle" class="bg-gradient-to-r from-indigo-600 to-violet-600 text-white px-2.5 py-1.5 flex items-center justify-between">
-      <div class="flex items-center gap-1 min-w-0">
-        <svg class="w-3.5 h-3.5 opacity-85 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16"></path>
-        </svg>
-        <span class="text-[11px] font-extrabold tracking-tight truncate">プレビュー</span>
-      </div>
-      <div class="flex items-center gap-1 shrink-0">
-        <button type="button" id="minimizePreviewBtn" class="w-6 h-5 rounded bg-white/20 hover:bg-white/30 flex items-center justify-center text-xs font-bold transition" title="折りたたみ / 展開">
-          −
-        </button>
-      </div>
-    </div>
-
-    <div id="previewWindowBody" class="p-2 flex flex-col items-center justify-center gap-2">
-      <div class="flex flex-col items-center">
-        <div class="checkerboard p-1 rounded-xl border border-slate-200 shadow-inner">
-          <canvas id="iconCanvas" width="512" height="512" class="w-24 h-24 sm:w-28 sm:h-28 block cursor-crosshair"></canvas>
-        </div>
-        <span class="text-[9px] text-slate-500 mt-1 text-center leading-tight">※ペン時はここを指で描画</span>
-      </div>
-
-      <div class="w-full bg-gradient-to-b from-slate-800 to-slate-900 rounded-xl p-1.5 text-white shadow-md border border-slate-700">
-        <div class="flex items-center justify-between text-[7px] text-slate-400 mb-1 px-0.5">
-          <span>9:41</span>
-          <span class="w-6 h-1 bg-black rounded-full"></span>
-          <span>5G</span>
-        </div>
-        <div class="grid grid-cols-3 gap-1 items-start justify-items-center py-0.5">
-          <div class="flex flex-col items-center gap-0.5 opacity-60">
-            <div class="w-7 h-7 rounded-lg bg-sky-500 flex items-center justify-center text-[10px]">📅</div>
-            <span class="text-[7px] truncate w-9 text-center">予定</span>
-          </div>
-          <div class="flex flex-col items-center gap-0.5">
-            <img id="mockupIconImg" alt="Preview" class="w-7 h-7 shadow-md object-contain" />
-            <span id="mockupAppName" class="text-[7px] font-semibold truncate w-11 text-center text-white">My GitHub App</span>
-          </div>
-          <div class="flex flex-col items-center gap-0.5 opacity-60">
-            <div class="w-7 h-7 rounded-lg bg-amber-500 flex items-center justify-center text-[10px]">⚙️</div>
-            <span class="text-[7px] truncate w-9 text-center">設定</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  </aside>
-
-  <!-- メインコンテンツ -->
-  <main class="w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-5 pb-64 space-y-6">
-
-    <!-- セクション1: マイ・アプリランチャー -->
-    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+    <!-- マイ・GitHubアプリランチャー -->
+    <section class="bg-white rounded-2xl shadow-sm border border-gray-200 p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
         <div class="flex items-center gap-2">
           <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-          <h2 class="text-base sm:text-lg font-bold text-slate-800">マイ・GitHubアプリランチャー</h2>
-          <span id="launcherCount" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">0個</span>
+          <h2 class="font-bold text-sm sm:text-base text-gray-900">マイ・GitHubアプリランチャー</h2>
+          <span id="launcherCount" class="text-xs bg-gray-100 text-gray-600 font-semibold px-2 py-0.5 rounded-full">0個</span>
         </div>
-        <p class="text-xs text-slate-500">アイコンをタップすると登録したGitHub URLを開きます</p>
+        <div class="flex items-center gap-1.5">
+          <button type="button" onclick="exportBackup()" class="text-xs bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium px-2.5 py-1 rounded-lg transition">
+            バックアップ保存
+          </button>
+          <label class="text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-medium px-2.5 py-1 rounded-lg transition cursor-pointer">
+            復元
+            <input type="file" id="importBackupInput" accept=".json,application/json" class="hidden" onchange="importBackup(event)" />
+          </label>
+        </div>
       </div>
-
-      <div id="launcherGrid" class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-8 gap-3 sm:gap-4"></div>
+      <p class="text-xs text-gray-500 mb-3">アイコンをタップすると登録したGitHub URLを開きます（消えた場合は「復元」から戻せます）</p>
+      <div id="launcherGrid" class="grid grid-cols-3 sm:grid-cols-5 gap-3">
+        <!-- JSで描画 -->
+      </div>
     </section>
 
-    <!-- セクション2: アイコン作成エディタ ＆ 保存・書き出し -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+    <!-- 1. アプリ名とGitHubリンク設定 -->
+    <section class="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-6 h-6 rounded-full bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center">1</span>
+          <h2 class="font-bold text-sm sm:text-base text-gray-900">アプリ名とGitHubリンク設定</h2>
+        </div>
+        <button type="button" onclick="resetForm()" class="text-xs text-gray-500 hover:text-gray-700 underline">リセット</button>
+      </div>
 
-      <!-- 左カラム：設定＆デザインエディタ -->
-      <div class="lg:col-span-8 space-y-6">
-        
-        <!-- 1. アプリ基本情報・GitHubリンク設定 -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-4">
-          <div class="flex items-center justify-between">
-            <h2 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
-              <span class="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-700 text-xs font-extrabold flex items-center justify-center">1</span>
-              アプリ名とGitHubリンク設定
-            </h2>
-            <button id="resetEditorBtn" type="button" class="text-xs font-medium text-slate-500 hover:text-slate-800 underline py-1 px-2">リセット</button>
-          </div>
+      <div>
+        <label class="block text-xs font-semibold text-gray-600 mb-1">アプリ名（アイコン下の表示名）</label>
+        <input type="text" id="appNameInput" value="My GitHub App" placeholder="例: DIY家具プランナー" oninput="updateAll()"
+          class="w-full rounded-xl border border-gray-300 px-3 py-2 bg-gray-50 focus:bg-white focus:border-indigo-500 focus:outline-none" />
+      </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label for="appNameInput" class="block text-xs font-bold text-slate-700 mb-1.5">アプリ名（アイコン下の表示名）</label>
-              <input type="text" id="appNameInput" value="My GitHub App" placeholder="例: タスク管理アプリ"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition" />
-            </div>
-            <div>
-              <label for="githubUrlInput" class="block text-xs font-bold text-slate-700 mb-1.5">リンク先 GitHub URL</label>
-              <input type="url" id="githubUrlInput" value="https://github.com/" placeholder="https://username.github.io/my-app/"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition" />
-            </div>
+      <div>
+        <label class="block text-xs font-semibold text-gray-600 mb-1">リンク先 GitHub URL</label>
+        <input type="url" id="appUrlInput" value="https://github.com/" placeholder="https://ユーザー名.github.io/リポジトリ名/" oninput="updateAll()"
+          class="w-full rounded-xl border border-gray-300 px-3 py-2 bg-gray-50 focus:bg-white focus:border-indigo-500 focus:outline-none" />
+        <p class="text-[11px] text-gray-400 mt-1">※Webアプリとして開く場合は GitHub Pages の URL（〜.github.io/〜）を入力してください。</p>
+      </div>
+    </section>
+
+    <!-- 2. アイコンデザイン作成 -->
+    <section class="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 space-y-4">
+      <div class="flex items-center gap-2">
+        <span class="w-6 h-6 rounded-full bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center">2</span>
+        <h2 class="font-bold text-sm sm:text-base text-gray-900">アイコンデザイン作成</h2>
+      </div>
+
+      <!-- 背景スタイル -->
+      <div class="bg-gray-50 rounded-xl p-3 space-y-3 border border-gray-100">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-gray-700">背景スタイル</span>
+          <div class="flex gap-1 bg-white p-0.5 rounded-lg border border-gray-200">
+            <button type="button" id="bgTypeGradient" onclick="setBgType('gradient')" class="text-xs px-2.5 py-1 rounded-md font-medium bg-indigo-600 text-white">グラデーション</button>
+            <button type="button" id="bgTypeSolid" onclick="setBgType('solid')" class="text-xs px-2.5 py-1 rounded-md font-medium text-gray-600">単色</button>
           </div>
-          <p class="text-xs text-slate-500 bg-slate-50 p-3 rounded-xl border border-slate-100 leading-relaxed">
-            💡 <strong>ヒント:</strong> Webアプリとして動かす場合は GitHub Pages のURL（<code class="text-indigo-600 break-all">https://ユーザー名.github.io/リポジトリ名/</code>）を入力してください。
-          </p>
         </div>
 
-        <!-- 2. アイコンデザイン作成 -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-6">
-          <h2 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
-            <span class="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-700 text-xs font-extrabold flex items-center justify-center">2</span>
-            アイコンのデザイン作成
-          </h2>
-
-          <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <label class="text-xs font-bold text-slate-700">背景スタイル</label>
-              <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700 py-1">
-                <input type="checkbox" id="useGradientToggle" checked class="rounded text-indigo-600 focus:ring-indigo-500 w-4 h-4">
-                <span>グラデーションを使う</span>
-              </label>
-            </div>
-
-            <div class="flex flex-wrap gap-3" id="colorPresets">
-              <button type="button" data-c1="#4f46e5" data-c2="#9333ea" class="w-9 h-9 rounded-full border-2 border-white shadow ring-1 ring-slate-200 active:scale-95 transition" style="background: linear-gradient(135deg, #4f46e5, #9333ea);" title="インディゴパープル"></button>
-              <button type="button" data-c1="#0ea5e9" data-c2="#2563eb" class="w-9 h-9 rounded-full border-2 border-white shadow ring-1 ring-slate-200 active:scale-95 transition" style="background: linear-gradient(135deg, #0ea5e9, #2563eb);" title="オーシャンブルー"></button>
-              <button type="button" data-c1="#10b981" data-c2="#059669" class="w-9 h-9 rounded-full border-2 border-white shadow ring-1 ring-slate-200 active:scale-95 transition" style="background: linear-gradient(135deg, #10b981, #059669);" title="エメラルド"></button>
-              <button type="button" data-c1="#f59e0b" data-c2="#ef4444" class="w-9 h-9 rounded-full border-2 border-white shadow ring-1 ring-slate-200 active:scale-95 transition" style="background: linear-gradient(135deg, #f59e0b, #ef4444);" title="サンセット"></button>
-              <button type="button" data-c1="#ec4899" data-c2="#8b5cf6" class="w-9 h-9 rounded-full border-2 border-white shadow ring-1 ring-slate-200 active:scale-95 transition" style="background: linear-gradient(135deg, #ec4899, #8b5cf6);" title="ベリーピンク"></button>
-              <button type="button" data-c1="#1e293b" data-c2="#0f172a" class="w-9 h-9 rounded-full border-2 border-white shadow ring-1 ring-slate-200 active:scale-95 transition" style="background: linear-gradient(135deg, #1e293b, #0f172a);" title="ダークナイト"></button>
-              <button type="button" data-c1="#f8fafc" data-c2="#e2e8f0" class="w-9 h-9 rounded-full border-2 border-white shadow ring-1 ring-slate-300 active:scale-95 transition" style="background: linear-gradient(135deg, #f8fafc, #e2e8f0);" title="クリーンホワイト"></button>
-            </div>
-
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-1">
-              <div>
-                <label class="block text-[11px] font-medium text-slate-500 mb-1">メイン色 / 開始色</label>
-                <div class="flex items-center gap-2 border border-slate-200 rounded-xl p-1.5 bg-slate-50">
-                  <input type="color" id="bgColor1" value="#4f46e5" class="w-8 h-8 rounded cursor-pointer border-0 bg-transparent">
-                  <span id="bgColor1Label" class="text-xs font-mono text-slate-600">#4F46E5</span>
-                </div>
-              </div>
-              <div id="gradientEndContainer">
-                <label class="block text-[11px] font-medium text-slate-500 mb-1">終了色</label>
-                <div class="flex items-center gap-2 border border-slate-200 rounded-xl p-1.5 bg-slate-50">
-                  <input type="color" id="bgColor2" value="#9333ea" class="w-8 h-8 rounded cursor-pointer border-0 bg-transparent">
-                  <span id="bgColor2Label" class="text-xs font-mono text-slate-600">#9333EA</span>
-                </div>
-              </div>
-              <div id="gradientAngleContainer" class="col-span-2 sm:col-span-1">
-                <label class="block text-[11px] font-medium text-slate-500 mb-1">角度: <span id="angleValue">135</span>°</label>
-                <input type="range" id="gradientAngle" min="0" max="360" value="135" class="w-full accent-indigo-600 mt-2">
-              </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] text-gray-500 mb-1">カラー 1</label>
+            <div class="flex items-center gap-2">
+              <input type="color" id="bgColor1" value="#4f46e5" oninput="updateAll()" class="w-9 h-9 rounded cursor-pointer border-0" />
+              <span id="bgColor1Text" class="text-xs font-mono text-gray-600">#4f46e5</span>
             </div>
           </div>
-
-          <div class="space-y-2 pt-2 border-t border-slate-100">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <label for="cornerRadiusSlider" class="text-xs font-bold text-slate-700">アイコンの角丸: <span id="radiusValue" class="text-indigo-600">22</span>%</label>
-              <div class="flex gap-1.5">
-                <button type="button" class="radius-preset text-xs px-2.5 py-1.5 rounded-lg bg-slate-100 active:bg-slate-200 text-slate-700 font-medium" data-radius="0">四角 (0%)</button>
-                <button type="button" class="radius-preset text-xs px-2.5 py-1.5 rounded-lg bg-indigo-50 active:bg-indigo-100 text-indigo-700 font-medium" data-radius="22">iOS風 (22%)</button>
-                <button type="button" class="radius-preset text-xs px-2.5 py-1.5 rounded-lg bg-slate-100 active:bg-slate-200 text-slate-700 font-medium" data-radius="50">丸型 (50%)</button>
-              </div>
+          <div id="bgColor2Wrap">
+            <label class="block text-[11px] text-gray-500 mb-1">カラー 2</label>
+            <div class="flex items-center gap-2">
+              <input type="color" id="bgColor2" value="#9333ea" oninput="updateAll()" class="w-9 h-9 rounded cursor-pointer border-0" />
+              <span id="bgColor2Text" class="text-xs font-mono text-gray-600">#9333ea</span>
             </div>
-            <input type="range" id="cornerRadiusSlider" min="0" max="50" value="22" class="w-full accent-indigo-600">
           </div>
+        </div>
 
-          <div class="space-y-4 pt-2 border-t border-slate-100">
-            <label class="block text-xs font-bold text-slate-700">中央のモチーフ作成モード</label>
-            <div class="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 rounded-xl">
-              <button type="button" data-mode="text" class="mode-tab active py-2.5 px-2 rounded-lg text-xs font-bold bg-white text-indigo-700 shadow-sm transition">
-                絵文字・文字
-              </button>
-              <button type="button" data-mode="draw" class="mode-tab py-2.5 px-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
-                ペンでお絵描き
-              </button>
-              <button type="button" data-mode="image" class="mode-tab py-2.5 px-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">
-                画像を選択
-              </button>
+        <div id="gradientAngleWrap">
+          <div class="flex justify-between text-[11px] text-gray-500 mb-1">
+            <span>グラデーション角度</span>
+            <span id="angleLabel">135°</span>
+          </div>
+          <input type="range" id="gradientAngle" min="0" max="360" value="135" oninput="updateAll()" class="w-full accent-indigo-600" />
+        </div>
+
+        <!-- プリセットカラー -->
+        <div>
+          <span class="block text-[11px] text-gray-500 mb-1.5">おすすめ配色プリセット</span>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="applyPreset('#4f46e5','#9333ea')" class="w-7 h-7 rounded-full shadow-sm border border-white" style="background:linear-gradient(135deg,#4f46e5,#9333ea)"></button>
+            <button type="button" onclick="applyPreset('#0ea5e9','#2563eb')" class="w-7 h-7 rounded-full shadow-sm border border-white" style="background:linear-gradient(135deg,#0ea5e9,#2563eb)"></button>
+            <button type="button" onclick="applyPreset('#10b981','#059669')" class="w-7 h-7 rounded-full shadow-sm border border-white" style="background:linear-gradient(135deg,#10b981,#059669)"></button>
+            <button type="button" onclick="applyPreset('#f59e0b','#ea580c')" class="w-7 h-7 rounded-full shadow-sm border border-white" style="background:linear-gradient(135deg,#f59e0b,#ea580c)"></button>
+            <button type="button" onclick="applyPreset('#ec4899','#e11d48')" class="w-7 h-7 rounded-full shadow-sm border border-white" style="background:linear-gradient(135deg,#ec4899,#e11d48)"></button>
+            <button type="button" onclick="applyPreset('#1f2937','#111827')" class="w-7 h-7 rounded-full shadow-sm border border-white" style="background:linear-gradient(135deg,#1f2937,#111827)"></button>
+          </div>
+        </div>
+
+        <!-- 角丸設定 -->
+        <div>
+          <div class="flex justify-between text-[11px] text-gray-500 mb-1">
+            <span>角の丸み（プレビュー・PNG書き出し用）</span>
+            <span id="radiusLabel">22% (iOS風)</span>
+          </div>
+          <input type="range" id="cornerRadius" min="0" max="50" value="22" oninput="updateAll()" class="w-full accent-indigo-600" />
+        </div>
+      </div>
+
+      <!-- 中央モチーフ切り替えタブ -->
+      <div>
+        <span class="block text-xs font-bold text-gray-700 mb-2">中央のデザインモード</span>
+        <div class="grid grid-cols-3 gap-1.5 bg-gray-100 p-1 rounded-xl">
+          <button type="button" id="tabText" onclick="setMode('text')" class="py-2 text-xs font-bold rounded-lg bg-white text-indigo-700 shadow-sm">絵文字・文字</button>
+          <button type="button" id="tabDraw" onclick="setMode('draw')" class="py-2 text-xs font-bold rounded-lg text-gray-600">ペンでお絵描き</button>
+          <button type="button" id="tabImage" onclick="setMode('image')" class="py-2 text-xs font-bold rounded-lg text-gray-600">画像を選択</button>
+        </div>
+      </div>
+
+      <!-- モードA: 絵文字・文字 -->
+      <div id="panelText" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1">絵文字 または 短い文字（1〜4文字）</label>
+          <input type="text" id="iconText" value="🚀" maxlength="8" oninput="updateAll()"
+            class="w-full rounded-xl border border-gray-300 px-3 py-2 bg-gray-50 focus:bg-white focus:border-indigo-500 focus:outline-none text-center text-xl" />
+          <div class="flex flex-wrap gap-1.5 mt-2">
+            <button type="button" onclick="setEmoji('🚀')" class="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 rounded-lg text-base">🚀</button>
+            <button type="button" onclick="setEmoji('🛠️')" class="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 rounded-lg text-base">🛠️</button>
+            <button type="button" onclick="setEmoji('🪚')" class="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 rounded-lg text-base">🪚</button>
+            <button type="button" onclick="setEmoji('📐')" class="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 rounded-lg text-base">📐</button>
+            <button type="button" onclick="setEmoji('💻')" class="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 rounded-lg text-base">💻</button>
+            <button type="button" onclick="setEmoji('⚡')" class="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 rounded-lg text-base">⚡</button>
+            <button type="button" onclick="setEmoji('APP')" class="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 rounded-lg text-xs font-bold">APP</button>
+            <button type="button" onclick="setEmoji('DIY')" class="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 rounded-lg text-xs font-bold">DIY</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] text-gray-500 mb-1">文字色</label>
+            <input type="color" id="textColor" value="#ffffff" oninput="updateAll()" class="w-9 h-9 rounded cursor-pointer border-0" />
+          </div>
+          <div>
+            <div class="flex justify-between text-[11px] text-gray-500 mb-1">
+              <span>サイズ</span>
+              <span id="fontSizeLabel">56%</span>
             </div>
-
-            <!-- モードA: 絵文字・文字 -->
-            <div id="panel-text" class="space-y-4">
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label class="block text-[11px] font-medium text-slate-600 mb-1">表示する絵文字または文字（1〜4文字推奨）</label>
-                  <input type="text" id="iconTextInput" value="🚀" maxlength="8"
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-lg font-bold text-center focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-                </div>
-                <div>
-                  <label class="block text-[11px] font-medium text-slate-600 mb-1">クイック絵文字スタンプ</label>
-                  <div class="flex flex-wrap gap-2">
-                    <button type="button" class="emoji-btn w-10 h-10 rounded-xl bg-slate-50 active:bg-indigo-100 border border-slate-200 text-lg">🚀</button>
-                    <button type="button" class="emoji-btn w-10 h-10 rounded-xl bg-slate-50 active:bg-indigo-100 border border-slate-200 text-lg">🐙</button>
-                    <button type="button" class="emoji-btn w-10 h-10 rounded-xl bg-slate-50 active:bg-indigo-100 border border-slate-200 text-lg">⚡</button>
-                    <button type="button" class="emoji-btn w-10 h-10 rounded-xl bg-slate-50 active:bg-indigo-100 border border-slate-200 text-lg">📝</button>
-                    <button type="button" class="emoji-btn w-10 h-10 rounded-xl bg-slate-50 active:bg-indigo-100 border border-slate-200 text-lg">🎮</button>
-                    <button type="button" class="emoji-btn w-10 h-10 rounded-xl bg-slate-50 active:bg-indigo-100 border border-slate-200 text-lg">🛠️</button>
-                    <button type="button" class="emoji-btn w-10 h-10 rounded-xl bg-slate-50 active:bg-indigo-100 border border-slate-200 text-lg">📊</button>
-                    <button type="button" class="emoji-btn w-10 h-10 rounded-xl bg-slate-50 active:bg-indigo-100 border border-slate-200 text-lg">✨</button>
-                  </div>
-                </div>
-              </div>
-
-              <div class="grid grid-cols-2 gap-4">
-                <div>
-                  <label class="block text-[11px] font-medium text-slate-600 mb-1">サイズ: <span id="fontSizeValue">240</span>px</label>
-                  <input type="range" id="fontSizeSlider" min="60" max="380" value="240" class="w-full accent-indigo-600">
-                </div>
-                <div>
-                  <label class="block text-[11px] font-medium text-slate-600 mb-1">文字色（テキスト用）</label>
-                  <div class="flex items-center gap-2 border border-slate-200 rounded-xl p-1.5 bg-slate-50">
-                    <input type="color" id="textColorInput" value="#ffffff" class="w-8 h-7 rounded cursor-pointer border-0 bg-transparent">
-                    <span id="textColorLabel" class="text-xs font-mono text-slate-600">#FFFFFF</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- モードB: ペンでお絵描き -->
-            <div id="panel-draw" class="hidden space-y-3">
-              <p class="text-xs text-indigo-700 bg-indigo-50 px-3 py-2.5 rounded-xl leading-relaxed">
-                ✏️ 右下のライブプレビュー内にある正方形のキャンバス上を指でなぞって自由に描けます。
-              </p>
-              <div class="flex flex-wrap items-center justify-between gap-3">
-                <div class="flex items-center gap-3">
-                  <div>
-                    <label class="block text-[11px] font-medium text-slate-600 mb-1">ペンの色</label>
-                    <input type="color" id="brushColorInput" value="#ffffff" class="w-10 h-9 rounded cursor-pointer border border-slate-300">
-                  </div>
-                  <div>
-                    <label class="block text-[11px] font-medium text-slate-600 mb-1">太さ: <span id="brushSizeValue">18</span>px</label>
-                    <input type="range" id="brushSizeSlider" min="4" max="50" value="18" class="w-28 accent-indigo-600">
-                  </div>
-                </div>
-                <div class="flex items-center gap-2">
-                  <button type="button" id="undoDrawBtn" class="px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 active:bg-slate-100">1つ戻す</button>
-                  <button type="button" id="clearDrawBtn" class="px-3.5 py-2.5 rounded-xl bg-rose-50 text-rose-600 active:bg-rose-100 text-xs font-semibold">全消去</button>
-                </div>
-              </div>
-            </div>
-
-            <!-- モードC: 画像アップロード -->
-            <div id="panel-image" class="hidden space-y-3">
-              <label class="flex flex-col items-center justify-center w-full h-28 border-2 border-dashed border-slate-300 rounded-xl cursor-pointer bg-slate-50 active:bg-slate-100 transition">
-                <div class="flex flex-col items-center justify-center pt-4 pb-4 px-2 text-center">
-                  <svg class="w-7 h-7 mb-1.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
-                  </svg>
-                  <p class="text-xs font-semibold text-slate-700">タップして画像を選択（写真 / PNG / JPG）</p>
-                </div>
-                <input id="imageUploadInput" type="file" accept="image/*" class="hidden" />
-              </label>
-              <div>
-                <label class="block text-[11px] font-medium text-slate-600 mb-1">画像の拡大率: <span id="imageScaleValue">100</span>%</label>
-                <input type="range" id="imageScaleSlider" min="30" max="150" value="100" class="w-full accent-indigo-600">
-              </div>
-            </div>
-
+            <input type="range" id="fontSize" min="20" max="85" value="56" oninput="updateAll()" class="w-full accent-indigo-600" />
           </div>
         </div>
       </div>
 
-      <!-- 右カラム：保存・書き出しアクション -->
-      <div class="lg:col-span-4 space-y-6">
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-3.5">
-          <h2 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2 mb-2">
-            <span class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 text-xs font-extrabold flex items-center justify-center">3</span>
-            保存 ＆ アプリとして書き出し
-          </h2>
+      <!-- モードB: ペンでお絵描き -->
+      <div id="panelDraw" class="hidden space-y-3 bg-indigo-50/60 p-3 rounded-xl border border-indigo-100">
+        <p class="text-xs text-indigo-900 font-medium">右下の「プレビュー」枠内のキャンバスを指やマウスで直接なぞって描けます。</p>
+        <div class="grid grid-cols-2 gap-3 items-center">
+          <div>
+            <label class="block text-[11px] text-gray-600 mb-1">ペンの色</label>
+            <input type="color" id="penColor" value="#ffffff" class="w-9 h-9 rounded cursor-pointer border-0" />
+          </div>
+          <div>
+            <div class="flex justify-between text-[11px] text-gray-600 mb-1">
+              <span>太さ</span>
+              <span id="penWidthLabel">14px</span>
+            </div>
+            <input type="range" id="penWidth" min="4" max="40" value="14" oninput="document.getElementById('penWidthLabel').textContent=this.value+'px'" class="w-full accent-indigo-600" />
+          </div>
+        </div>
+        <button type="button" onclick="clearDrawing()" class="w-full py-2 bg-white border border-gray-300 rounded-xl text-xs font-bold text-gray-700 hover:bg-gray-50">
+          手描き線をクリア
+        </button>
+      </div>
 
-          <button type="button" id="saveLauncherBtn" class="w-full py-3.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] text-white font-bold text-sm shadow-sm flex items-center justify-center gap-2 transition">
-            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"></path>
-            </svg>
-            <span>マイ・ランチャーに登録する</span>
-          </button>
+      <!-- モードC: 画像を選択 -->
+      <div id="panelImage" class="hidden space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1">端末から画像を選択（PNG / JPG / SVG）</label>
+          <input type="file" id="imageUpload" accept="image/*" onchange="handleImageUpload(event)"
+            class="w-full text-xs text-gray-600 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100" />
+        </div>
+        <div>
+          <div class="flex justify-between text-[11px] text-gray-500 mb-1">
+            <span>画像の拡大・縮小</span>
+            <span id="imageScaleLabel">100%</span>
+          </div>
+          <input type="range" id="imageScale" min="30" max="180" value="100" oninput="updateAll()" class="w-full accent-indigo-600" />
+        </div>
+      </div>
+    </section>
 
-          <button type="button" id="openEmbedModalBtn" class="w-full py-3.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-900 active:scale-[0.98] text-white font-bold text-sm shadow-sm flex items-center justify-center gap-2 transition">
-            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path>
-            </svg>
-            <span>HTML埋め込み用コードをコピー</span>
-          </button>
+    <!-- 3. 保存 ＆ アプリとして書き出し -->
+    <section class="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 space-y-3">
+      <div class="flex items-center gap-2">
+        <span class="w-6 h-6 rounded-full bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center">3</span>
+        <h2 class="font-bold text-sm sm:text-base text-gray-900">保存 ＆ アプリとして書き出し</h2>
+      </div>
 
-          <button type="button" id="exportHtmlBtn" class="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold text-sm shadow-sm flex items-center justify-center gap-2 transition">
-            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
-            </svg>
-            <span>専用アプリ用HTMLを書き出す (.html)</span>
-          </button>
+      <button type="button" onclick="saveToLauncher()"
+        class="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white font-bold text-sm rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+        <span>＋ マイ・ランチャーに登録する</span>
+      </button>
 
-          <button type="button" id="downloadPngBtn" class="w-full py-3 px-4 rounded-xl border border-slate-300 active:bg-slate-100 text-slate-700 font-semibold text-sm flex items-center justify-center gap-2 transition">
-            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
-            </svg>
-            <span>アイコン画像だけ保存 (.png)</span>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+        <button type="button" onclick="downloadStandaloneHtml()"
+          class="py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-sm transition">
+          専用アプリ用HTMLを書き出す (.html)
+        </button>
+        <button type="button" onclick="downloadPng()"
+          class="py-2.5 px-3 bg-gray-800 hover:bg-gray-900 text-white font-bold text-xs rounded-xl shadow-sm transition">
+          アイコン画像だけ保存 (.png)
+        </button>
+      </div>
+
+      <!-- 既存HTMLへの埋め込みコード生成 -->
+      <div class="pt-2 border-t border-gray-100">
+        <button type="button" onclick="generateEmbedCode()"
+          class="w-full py-2.5 px-3 bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 font-bold text-xs rounded-xl transition">
+          &lt;/&gt; 自作アプリのHTML埋め込み用コードを生成・コピー
+        </button>
+        <div id="embedCodeBox" class="hidden mt-2 space-y-1.5">
+          <p class="text-[11px] text-gray-600">以下のコードを自作アプリの <code>&lt;head&gt;</code> 〜 <code>&lt;/head&gt;</code> 内に貼り付けてください：</p>
+          <textarea id="embedCodeText" readonly rows="4" class="w-full text-[11px] font-mono bg-gray-900 text-emerald-300 p-2.5 rounded-xl focus:outline-none"></textarea>
+          <button type="button" onclick="copyEmbedCode()" class="w-full py-1.5 bg-purple-600 text-white text-xs font-bold rounded-lg hover:bg-purple-700">
+            コードをクリップボードにコピー
           </button>
         </div>
       </div>
-    </div>
+    </section>
+
   </main>
 
-  <!-- 使い方ガイドモーダル -->
-  <div id="guideModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto shadow-2xl border border-slate-200 p-5 sm:p-6 space-y-5">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-4">
-        <h3 class="text-base sm:text-lg font-extrabold text-slate-900">📱 iPhoneで自作アイコンを「アプリ」にする手順</h3>
-        <button id="closeGuideBtn" type="button" class="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-          </svg>
-        </button>
+  <!-- コンパクト・フローティングライブプレビュー（ドラッグ移動対応） -->
+  <div id="previewWindow" class="bg-white rounded-2xl border border-gray-300 overflow-hidden">
+    <div id="previewHeader" class="bg-indigo-600 text-white px-2.5 py-1.5 flex items-center justify-between">
+      <span class="text-[11px] font-bold tracking-tight flex items-center gap-1">
+        <span>☰</span> プレビュー
+      </span>
+      <button type="button" id="togglePreviewBtn" onclick="togglePreviewBody()" class="w-5 h-5 rounded bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-bold flex items-center justify-center">
+        −
+      </button>
+    </div>
+    <div id="previewBody" class="p-2.5 flex flex-col items-center bg-gray-50">
+      <div class="checkerboard p-1 rounded-xl border border-gray-200 shadow-inner">
+        <canvas id="iconCanvas" width="256" height="256" class="w-24 h-24 rounded-lg block cursor-crosshair"></canvas>
       </div>
+      <p class="text-[9px] text-gray-400 mt-1 text-center">※ペン時はここを指で描画</p>
 
-      <div class="space-y-4 text-sm text-slate-700 leading-relaxed">
-        <div class="p-4 rounded-xl bg-indigo-50 border border-indigo-100">
-          <h4 class="font-bold text-indigo-900 mb-1">✨ 一番かんたんな方法（おすすめ）</h4>
-          <p class="text-xs text-indigo-800 leading-relaxed">
-            <strong>「HTML埋め込み用コードをコピー」</strong>を押して、GitHubにある自作アプリの <code class="bg-white px-1 rounded">index.html</code> の <code class="bg-white px-1 rounded">&lt;head&gt;</code> 内に貼り付けるだけで、Safariの<strong>「ホーム画面に追加」</strong>から自作アイコンのままアプリ化できます。
-          </p>
+      <!-- ミニスマホホーム画面モックアップ -->
+      <div class="w-full mt-2 bg-gray-900 rounded-xl p-2 text-white">
+        <div class="flex justify-between text-[8px] text-gray-400 px-1 mb-1">
+          <span>9:41</span>
+          <span>5G</span>
         </div>
-
-        <div class="space-y-2">
-          <h4 class="font-bold text-slate-900">手順ステップ</h4>
-          <ol class="list-decimal list-inside space-y-2 text-xs sm:text-sm text-slate-600 pl-1">
-            <li>右下のプレビューを見ながらアイコンをデザインします。</li>
-            <li>「HTML埋め込み用コードをコピー」をタップしてコードをコピーします。</li>
-            <li>GitHubで自分のアプリの <code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-800">index.html</code> を開き、<code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-800">&lt;head&gt;</code> の中に貼り付けて保存します。</li>
-            <li>iPhoneのSafariでそのアプリを開き、下の共有ボタン（□↑）＞<strong>「ホーム画面に追加」</strong>をタップします。</li>
-          </ol>
+        <div class="grid grid-cols-3 gap-1 text-center items-start">
+          <div class="flex flex-col items-center">
+            <div class="w-7 h-7 rounded-lg bg-blue-500 flex items-center justify-center text-[10px]">📅</div>
+            <span class="text-[8px] text-gray-300 mt-0.5 truncate w-full">予定</span>
+          </div>
+          <div class="flex flex-col items-center">
+            <img id="mockupIconImg" src="" alt="Preview" class="w-7 h-7 rounded-lg object-cover shadow" />
+            <span id="mockupAppName" class="text-[8px] text-white font-semibold mt-0.5 truncate w-full">My GitHub...</span>
+          </div>
+          <div class="flex flex-col items-center">
+            <div class="w-7 h-7 rounded-lg bg-gray-600 flex items-center justify-center text-[10px]">⚙️</div>
+            <span class="text-[8px] text-gray-300 mt-0.5 truncate w-full">設定</span>
+          </div>
         </div>
-      </div>
-
-      <div class="pt-3 border-t border-slate-100 flex justify-end">
-        <button id="closeGuideFooterBtn" type="button" class="px-5 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-bold hover:bg-slate-800">閉じる</button>
       </div>
     </div>
   </div>
 
-  <!-- HTML埋め込みコード出力モーダル -->
-  <div id="embedModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto shadow-2xl border border-slate-200 p-5 sm:p-6 space-y-4">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <h3 class="text-base sm:text-lg font-extrabold text-slate-900">📋 アプリ本体HTML（&lt;head&gt;内）埋め込み用コード</h3>
-        <button id="closeEmbedModalBtn" type="button" class="p-2 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-          </svg>
-        </button>
+  <!-- 使い方モーダル -->
+  <div id="helpModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-3 shadow-xl max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b pb-2">
+        <h3 class="font-bold text-base text-gray-900">ホーム画面に自作アイコンを追加する方法</h3>
+        <button type="button" onclick="closeHelpModal()" class="text-gray-400 hover:text-gray-700 text-lg font-bold">✕</button>
       </div>
-
-      <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-        下のコードをコピーして、GitHubで公開している<strong>あなたのアプリのHTMLファイル（<code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-800">&lt;head&gt; 〜 &lt;/head&gt;</code> の中）</strong>に貼り付けてください。
-      </p>
-
-      <div class="relative">
-        <textarea id="embedCodeTextarea" readonly rows="7" class="w-full p-3.5 rounded-xl bg-slate-900 text-emerald-300 font-mono text-xs leading-relaxed focus:outline-none select-all"></textarea>
+      <div class="text-xs text-gray-700 space-y-2.5 leading-relaxed">
+        <p><strong class="text-indigo-700">方法1：作ったアプリのHTMLに直接埋め込む（おすすめ）</strong><br>
+        「自作アプリのHTML埋め込み用コードを生成・コピー」を押し、GitHubで公開しているアプリの <code>index.html</code> の <code>&lt;head&gt;</code> 内に貼り付けます。その後スマホでそのURLを開き「ホーム画面に追加」すると自作アイコンになります。</p>
+        <p><strong class="text-emerald-700">方法2：専用HTMLを書き出してGitHubに置く</strong><br>
+        「専用アプリ用HTMLを書き出す」で保存したHTMLファイルをGitHub Pagesにアップして開くと、自作アイコンのまま登録でき、タップ時に自動で指定URLへ移動します。</p>
+        <p><strong class="text-gray-800">スマホのホーム画面追加手順：</strong><br>
+        ・<strong>iPhone (Safari):</strong> 画面下の共有ボタン（□↑）＞「ホーム画面に追加」<br>
+        ・<strong>Android (Chrome):</strong> 右上の「︙」＞「ホーム画面に追加」</p>
       </div>
-
-      <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
-        <span class="text-[11px] text-slate-500">※既存の &lt;link rel="icon"&gt; がある場合は置き換えてください</span>
-        <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
-          <button type="button" id="copyEmbedCodeBtn" class="flex-1 sm:flex-none px-5 py-3 rounded-xl bg-indigo-600 active:bg-indigo-700 text-white text-sm font-bold shadow-sm text-center transition">
-            コードをコピーする
-          </button>
-          <button type="button" id="closeEmbedFooterBtn" class="px-4 py-3 rounded-xl bg-slate-100 active:bg-slate-200 text-slate-700 text-sm font-bold transition">
-            閉じる
-          </button>
-        </div>
-      </div>
+      <button type="button" onclick="closeHelpModal()" class="w-full py-2.5 bg-indigo-600 text-white font-bold text-xs rounded-xl">閉じる</button>
     </div>
   </div>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 bg-gray-900 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg z-50"></div>
 
   <script>
-    (function () {
-      const STORAGE_KEY = 'giticon_studio_apps_v1';
-      const SELF_ICON_KEY = 'giticon_studio_self_icon_id_v1';
-      let savedApps = [];
-      let selectedSelfIconId = null;
+    const STORAGE_KEY = 'giticon_studio_launcher_v2';
+    const ACTIVE_ICON_KEY = 'giticon_studio_active_icon_v2';
+
+    let state = {
+      bgType: 'gradient',
+      mode: 'text',
+      uploadedImg: null,
+      drawPaths: [],
+      currentPath: null,
+      isDrawing: false
+    };
+
+    const canvas = document.getElementById('iconCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.add('hidden'), 2600);
+    }
+
+    function setBgType(type) {
+      state.bgType = type;
+      const btnGrad = document.getElementById('bgTypeGradient');
+      const btnSolid = document.getElementById('bgTypeSolid');
+      const c2Wrap = document.getElementById('bgColor2Wrap');
+      const angleWrap = document.getElementById('gradientAngleWrap');
+
+      if (type === 'gradient') {
+        btnGrad.className = 'text-xs px-2.5 py-1 rounded-md font-medium bg-indigo-600 text-white';
+        btnSolid.className = 'text-xs px-2.5 py-1 rounded-md font-medium text-gray-600';
+        c2Wrap.classList.remove('hidden');
+        angleWrap.classList.remove('hidden');
+      } else {
+        btnSolid.className = 'text-xs px-2.5 py-1 rounded-md font-medium bg-indigo-600 text-white';
+        btnGrad.className = 'text-xs px-2.5 py-1 rounded-md font-medium text-gray-600';
+        c2Wrap.classList.add('hidden');
+        angleWrap.classList.add('hidden');
+      }
+      updateAll();
+    }
+
+    function applyPreset(c1, c2) {
+      document.getElementById('bgColor1').value = c1;
+      document.getElementById('bgColor2').value = c2;
+      setBgType('gradient');
+    }
+
+    function setMode(mode) {
+      state.mode = mode;
+      ['text', 'draw', 'image'].forEach(m => {
+        const tab = document.getElementById('tab' + m.charAt(0).toUpperCase() + m.slice(1));
+        const panel = document.getElementById('panel' + m.charAt(0).toUpperCase() + m.slice(1));
+        if (m === mode) {
+          tab.className = 'py-2 text-xs font-bold rounded-lg bg-white text-indigo-700 shadow-sm';
+          panel.classList.remove('hidden');
+        } else {
+          tab.className = 'py-2 text-xs font-bold rounded-lg text-gray-600';
+          panel.classList.add('hidden');
+        }
+      });
+      updateAll();
+    }
+
+    function setEmoji(val) {
+      document.getElementById('iconText').value = val;
+      updateAll();
+    }
+
+    function handleImageUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        const img = new Image();
+        img.onload = function() {
+          state.uploadedImg = img;
+          updateAll();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearDrawing() {
+      state.drawPaths = [];
+      updateAll();
+    }
+
+    function drawRoundedRectPath(context, x, y, w, h, r) {
+      context.beginPath();
+      context.moveTo(x + r, y);
+      context.lineTo(x + w - r, y);
+      context.quadraticCurveTo(x + w, y, x + w, y + r);
+      context.lineTo(x + w, y + h - r);
+      context.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      context.lineTo(x + r, y + h);
+      context.quadraticCurveTo(x, y + h, x, y + h - r);
+      context.lineTo(x, y + r);
+      context.quadraticCurveTo(x, y, x + r, y);
+      context.closePath();
+    }
+
+    function renderIconToCanvas(targetCanvas, applyCornerRadius = true) {
+      const c = targetCanvas.getContext('2d');
+      const size = targetCanvas.width;
+      c.clearRect(0, 0, size, size);
+
+      const radiusPct = parseInt(document.getElementById('cornerRadius').value, 10);
+      const radiusPx = applyCornerRadius ? (size * radiusPct) / 100 : 0;
+
+      c.save();
+      if (radiusPx > 0) {
+        drawRoundedRectPath(c, 0, 0, size, size, radiusPx);
+        c.clip();
+      }
+
+      const c1 = document.getElementById('bgColor1').value;
+      const c2 = document.getElementById('bgColor2').value;
+      const angle = parseInt(document.getElementById('gradientAngle').value, 10);
+
+      if (state.bgType === 'gradient') {
+        const rad = (angle - 90) * (Math.PI / 180);
+        const cx = size / 2;
+        const cy = size / 2;
+        const len = size / 2;
+        const x1 = cx - Math.cos(rad) * len;
+        const y1 = cy - Math.sin(rad) * len;
+        const x2 = cx + Math.cos(rad) * len;
+        const y2 = cy + Math.sin(rad) * len;
+        const grad = c.createLinearGradient(x1, y1, x2, y2);
+        grad.addColorStop(0, c1);
+        grad.addColorStop(1, c2);
+        c.fillStyle = grad;
+      } else {
+        c.fillStyle = c1;
+      }
+      c.fillRect(0, 0, size, size);
+
+      if (state.mode === 'text') {
+        const txt = document.getElementById('iconText').value || '';
+        const fontSizePct = parseInt(document.getElementById('fontSize').value, 10);
+        const px = Math.round((size * fontSizePct) / 100);
+        c.fillStyle = document.getElementById('textColor').value;
+        c.font = `bold ${px}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText(txt, size / 2, size / 2 + px * 0.04);
+      } else if (state.mode === 'draw') {
+        const scale = size / 256;
+        c.lineCap = 'round';
+        c.lineJoin = 'round';
+        state.drawPaths.forEach(p => {
+          if (p.points.length < 1) return;
+          c.strokeStyle = p.color;
+          c.lineWidth = p.width * scale;
+          c.beginPath();
+          c.moveTo(p.points[0].x * scale, p.points[0].y * scale);
+          for (let i = 1; i < p.points.length; i++) {
+            c.lineTo(p.points[i].x * scale, p.points[i].y * scale);
+          }
+          c.stroke();
+        });
+      } else if (state.mode === 'image' && state.uploadedImg) {
+        const imgScale = parseInt(document.getElementById('imageScale').value, 10) / 100;
+        const aspect = state.uploadedImg.width / state.uploadedImg.height;
+        let dw = size * imgScale;
+        let dh = size * imgScale;
+        if (aspect > 1) {
+          dh = dw / aspect;
+        } else {
+          dw = dh * aspect;
+        }
+        c.drawImage(state.uploadedImg, (size - dw) / 2, (size - dh) / 2, dw, dh);
+      }
+
+      c.restore();
+    }
+
+    function getOptimizedDataUrl(outputSize = 192, applyCornerRadius = false) {
+      const off = document.createElement('canvas');
+      off.width = outputSize;
+      off.height = outputSize;
+      renderIconToCanvas(off, applyCornerRadius);
+      return off.toDataURL('image/png');
+    }
+
+    function updateAll() {
+      document.getElementById('bgColor1Text').textContent = document.getElementById('bgColor1').value;
+      document.getElementById('bgColor2Text').textContent = document.getElementById('bgColor2').value;
+      document.getElementById('angleLabel').textContent = document.getElementById('gradientAngle').value + '°';
+      const rVal = document.getElementById('cornerRadius').value;
+      document.getElementById('radiusLabel').textContent = rVal + (rVal == 22 ? '% (iOS風)' : rVal == 50 ? '% (丸型)' : '%');
+      document.getElementById('fontSizeLabel').textContent = document.getElementById('fontSize').value + '%';
+      document.getElementById('imageScaleLabel').textContent = document.getElementById('imageScale').value + '%';
+
+      renderIconToCanvas(canvas, true);
+
+      const previewUrl = canvas.toDataURL('image/png');
+      document.getElementById('mockupIconImg').src = previewUrl;
+      const appName = document.getElementById('appNameInput').value.trim() || 'My App';
+      document.getElementById('mockupAppName').textContent = appName;
+    }
+
+    // キャンバスお絵描きイベント
+    function getCanvasCoords(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: ((clientX - rect.left) / rect.width) * 256,
+        y: ((clientY - rect.top) / rect.height) * 256
+      };
+    }
+
+    function startDraw(e) {
+      if (state.mode !== 'draw') return;
+      e.preventDefault();
+      state.isDrawing = true;
+      const pt = getCanvasCoords(e);
+      state.currentPath = {
+        color: document.getElementById('penColor').value,
+        width: parseInt(document.getElementById('penWidth').value, 10),
+        points: [pt]
+      };
+      state.drawPaths.push(state.currentPath);
+      updateAll();
+    }
+
+    function moveDraw(e) {
+      if (!state.isDrawing || state.mode !== 'draw') return;
+      e.preventDefault();
+      const pt = getCanvasCoords(e);
+      state.currentPath.points.push(pt);
+      updateAll();
+    }
+
+    function endDraw() {
+      state.isDrawing = false;
+      state.currentPath = null;
+    }
+
+    canvas.addEventListener('mousedown', startDraw);
+    canvas.addEventListener('mousemove', moveDraw);
+    window.addEventListener('mouseup', endDraw);
+    canvas.addEventListener('touchstart', startDraw, { passive: false });
+    canvas.addEventListener('touchmove', moveDraw, { passive: false });
+    window.addEventListener('touchend', endDraw);
+
+    // ランチャー管理（軽量化保存）
+    function getLauncherItems() {
       try {
-        selectedSelfIconId = localStorage.getItem(SELF_ICON_KEY) || null;
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveLauncherItems(items) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+        return true;
+      } catch (e) {
+        alert('保存容量の上限に達しました。不要なアイコンを削除するか、バックアップ保存をご利用ください。');
+        return false;
+      }
+    }
+
+    function applyIconToThisApp(iconDataUrl) {
+      if (!iconDataUrl) return;
+      document.getElementById('headerAppIcon').src = iconDataUrl;
+      document.getElementById('dynamic-favicon').href = iconDataUrl;
+      document.getElementById('dynamic-apple-icon').href = iconDataUrl;
+      try {
+        localStorage.setItem(ACTIVE_ICON_KEY, iconDataUrl);
       } catch (e) {}
+    }
 
-      const canvas = document.getElementById('iconCanvas');
-      const ctx = canvas.getContext('2d');
-      const mockupIconImg = document.getElementById('mockupIconImg');
-      const mockupAppName = document.getElementById('mockupAppName');
+    function syncAppOwnIcon() {
+      const items = getLauncherItems();
+      const savedActive = localStorage.getItem(ACTIVE_ICON_KEY);
+      if (savedActive) {
+        applyIconToThisApp(savedActive);
+      } else if (items.length > 0) {
+        applyIconToThisApp(items[0].icon);
+      } else {
+        applyIconToThisApp(getOptimizedDataUrl(128, true));
+      }
+    }
 
-      const appNameInput = document.getElementById('appNameInput');
-      const githubUrlInput = document.getElementById('githubUrlInput');
-      const useGradientToggle = document.getElementById('useGradientToggle');
-      const bgColor1 = document.getElementById('bgColor1');
-      const bgColor2 = document.getElementById('bgColor2');
-      const bgColor1Label = document.getElementById('bgColor1Label');
-      const bgColor2Label = document.getElementById('bgColor2Label');
-      const gradientEndContainer = document.getElementById('gradientEndContainer');
-      const gradientAngleContainer = document.getElementById('gradientAngleContainer');
-      const gradientAngle = document.getElementById('gradientAngle');
-      const angleValue = document.getElementById('angleValue');
+    function renderLauncher() {
+      const grid = document.getElementById('launcherGrid');
+      const items = getLauncherItems();
+      document.getElementById('launcherCount').textContent = items.length + '個';
 
-      const cornerRadiusSlider = document.getElementById('cornerRadiusSlider');
-      const radiusValue = document.getElementById('radiusValue');
-
-      const modeTabs = document.querySelectorAll('.mode-tab');
-      const panelText = document.getElementById('panel-text');
-      const panelDraw = document.getElementById('panel-draw');
-      const panelImage = document.getElementById('panel-image');
-
-      const iconTextInput = document.getElementById('iconTextInput');
-      const fontSizeSlider = document.getElementById('fontSizeSlider');
-      const fontSizeValue = document.getElementById('fontSizeValue');
-      const textColorInput = document.getElementById('textColorInput');
-      const textColorLabel = document.getElementById('textColorLabel');
-
-      const brushColorInput = document.getElementById('brushColorInput');
-      const brushSizeSlider = document.getElementById('brushSizeSlider');
-      const brushSizeValue = document.getElementById('brushSizeValue');
-      const undoDrawBtn = document.getElementById('undoDrawBtn');
-      const clearDrawBtn = document.getElementById('clearDrawBtn');
-
-      const imageUploadInput = document.getElementById('imageUploadInput');
-      const imageScaleSlider = document.getElementById('imageScaleSlider');
-      const imageScaleValue = document.getElementById('imageScaleValue');
-
-      const launcherGrid = document.getElementById('launcherGrid');
-      const launcherCount = document.getElementById('launcherCount');
-
-      const saveLauncherBtn = document.getElementById('saveLauncherBtn');
-      const exportHtmlBtn = document.getElementById('exportHtmlBtn');
-      const downloadPngBtn = document.getElementById('downloadPngBtn');
-      const resetEditorBtn = document.getElementById('resetEditorBtn');
-
-      const guideModal = document.getElementById('guideModal');
-      const openGuideBtn = document.getElementById('openGuideBtn');
-      const closeGuideBtn = document.getElementById('closeGuideBtn');
-      const closeGuideFooterBtn = document.getElementById('closeGuideFooterBtn');
-
-      const embedModal = document.getElementById('embedModal');
-      const openEmbedModalBtn = document.getElementById('openEmbedModalBtn');
-      const closeEmbedModalBtn = document.getElementById('closeEmbedModalBtn');
-      const closeEmbedFooterBtn = document.getElementById('closeEmbedFooterBtn');
-      const embedCodeTextarea = document.getElementById('embedCodeTextarea');
-      const copyEmbedCodeBtn = document.getElementById('copyEmbedCodeBtn');
-
-      const floatingPreviewWindow = document.getElementById('floatingPreviewWindow');
-      const previewDragHandle = document.getElementById('previewDragHandle');
-      const minimizePreviewBtn = document.getElementById('minimizePreviewBtn');
-      const previewWindowBody = document.getElementById('previewWindowBody');
-      const togglePreviewBtn = document.getElementById('togglePreviewBtn');
-
-      let currentMode = 'text';
-      let uploadedImage = null;
-      let strokes = [];
-      let currentStroke = null;
-      let isDrawing = false;
-
-      function escapeHtml(str) {
-        return String(str)
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#39;');
+      if (items.length === 0) {
+        grid.innerHTML = '<div class="col-span-full text-center py-5 text-xs text-gray-400 bg-gray-50 rounded-xl border border-dashed border-gray-200">まだ登録されたアプリはありません。下のフォームから作成して登録してください。</div>';
+        return;
       }
 
-      function showToast(message, type = 'success') {
-        const container = document.getElementById('toastContainer');
-        const toast = document.createElement('div');
-        const bgClass = type === 'error' ? 'bg-rose-600' : 'bg-slate-900';
-        toast.className = `${bgClass} text-white text-xs sm:text-sm font-semibold px-4 py-3 rounded-xl shadow-lg text-center transition-opacity duration-300`;
-        toast.textContent = message;
-        container.appendChild(toast);
-        setTimeout(() => {
-          toast.style.opacity = '0';
-          setTimeout(() => toast.remove(), 300);
-        }, 2800);
+      grid.innerHTML = items.map((item, idx) => `
+        <div class="bg-gray-50 border border-gray-200 rounded-xl p-2 flex flex-col items-center text-center relative group">
+          <button type="button" onclick="deleteLauncherItem(${idx})" title="削除"
+            class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center shadow">✕</button>
+          <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer" class="flex flex-col items-center w-full">
+            <img src="${item.icon}" alt="${escapeHtml(item.name)}" class="w-12 h-12 rounded-xl shadow-sm object-cover mb-1.5 border border-gray-200" />
+            <span class="text-[11px] font-bold text-gray-800 truncate w-full">${escapeHtml(item.name)}</span>
+          </a>
+          <button type="button" onclick="setAsAppIcon(${idx})"
+            class="mt-1.5 w-full py-0.5 px-1 bg-white hover:bg-indigo-50 text-indigo-600 border border-indigo-200 rounded text-[9px] font-bold transition">
+            アプリに設定
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function setAsAppIcon(idx) {
+      const items = getLauncherItems();
+      if (!items[idx]) return;
+      applyIconToThisApp(items[idx].icon);
+      showToast('このアプリのアイコンに設定しました');
+    }
+
+    function saveToLauncher() {
+      const name = document.getElementById('appNameInput').value.trim() || 'My GitHub App';
+      let url = document.getElementById('appUrlInput').value.trim();
+      if (!url) {
+        alert('リンク先のGitHub URLを入力してください。');
+        return;
+      }
+      if (!/^https?:\/\//i.test(url)) {
+        url = 'https://' + url;
       }
 
-      function getValidatedUrl() {
-        let raw = githubUrlInput.value.trim();
-        if (!raw) return null;
-        if (!/^https?:\/\//i.test(raw)) {
-          raw = 'https://' + raw;
-        }
-        try {
-          const parsed = new URL(raw);
-          return parsed.href;
-        } catch (e) {
-          return null;
-        }
-      }
+      // 192x192pxの軽量PNGとして保存
+      const iconData = getOptimizedDataUrl(192, true);
+      const items = getLauncherItems();
+      items.unshift({ id: Date.now(), name, url, icon: iconData });
 
-      function drawRoundedRectPath(context, x, y, width, height, radius) {
-        const r = Math.min(radius, width / 2, height / 2);
-        context.beginPath();
-        context.moveTo(x + r, y);
-        context.lineTo(x + width - r, y);
-        context.quadraticCurveTo(x + width, y, x + width, y + r);
-        context.lineTo(x + width, y + height - r);
-        context.quadraticCurveTo(x + width, y + height, x + width - r, y + height);
-        context.lineTo(x + r, y + height);
-        context.quadraticCurveTo(x, y + height, x, y + height - r);
-        context.lineTo(x, y + r);
-        context.quadraticCurveTo(x, y, x + r, y);
-        context.closePath();
-      }
-
-      function renderCanvas() {
-        const w = canvas.width;
-        const h = canvas.height;
-        ctx.clearRect(0, 0, w, h);
-
-        const radiusPercent = parseInt(cornerRadiusSlider.value, 10) || 0;
-        const radiusPx = (w * radiusPercent) / 100;
-
-        ctx.save();
-        drawRoundedRectPath(ctx, 0, 0, w, h, radiusPx);
-        ctx.clip();
-
-        if (useGradientToggle.checked) {
-          const angleDeg = parseInt(gradientAngle.value, 10) || 135;
-          const rad = (angleDeg - 90) * (Math.PI / 180);
-          const cx = w / 2;
-          const cy = h / 2;
-          const len = Math.sqrt(w * w + h * h) / 2;
-          const x1 = cx - Math.cos(rad) * len;
-          const y1 = cy - Math.sin(rad) * len;
-          const x2 = cx + Math.cos(rad) * len;
-          const y2 = cy + Math.sin(rad) * len;
-          const grad = ctx.createLinearGradient(x1, y1, x2, y2);
-          grad.addColorStop(0, bgColor1.value);
-          grad.addColorStop(1, bgColor2.value);
-          ctx.fillStyle = grad;
-        } else {
-          ctx.fillStyle = bgColor1.value;
-        }
-        ctx.fillRect(0, 0, w, h);
-
-        if (currentMode === 'text') {
-          const text = iconTextInput.value || '';
-          const fontSize = parseInt(fontSizeSlider.value, 10) || 240;
-          ctx.fillStyle = textColorInput.value;
-          ctx.font = `800 ${fontSize}px "Inter", "Noto Sans JP", "Apple Color Emoji", "Segoe UI Emoji", sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(text, w / 2, h / 2 + fontSize * 0.04);
-        } else if (currentMode === 'draw') {
-          ctx.lineCap = 'round';
-          ctx.lineJoin = 'round';
-          const allStrokes = currentStroke ? [...strokes, currentStroke] : strokes;
-          allStrokes.forEach((st) => {
-            if (!st.points || st.points.length === 0) return;
-            ctx.strokeStyle = st.color;
-            ctx.lineWidth = st.size;
-            ctx.beginPath();
-            if (st.points.length === 1) {
-              ctx.arc(st.points[0].x, st.points[0].y, st.size / 2, 0, Math.PI * 2);
-              ctx.fillStyle = st.color;
-              ctx.fill();
-            } else {
-              ctx.moveTo(st.points[0].x, st.points[0].y);
-              for (let i = 1; i < st.points.length; i++) {
-                ctx.lineTo(st.points[i].x, st.points[i].y);
-              }
-              ctx.stroke();
-            }
-          });
-        } else if (currentMode === 'image' && uploadedImage) {
-          const scale = (parseInt(imageScaleSlider.value, 10) || 100) / 100;
-          const imgRatio = uploadedImage.width / uploadedImage.height;
-          let drawW = w * scale;
-          let drawH = h * scale;
-          if (imgRatio > 1) {
-            drawH = drawW / imgRatio;
-          } else {
-            drawW = drawH * imgRatio;
-          }
-          ctx.drawImage(uploadedImage, (w - drawW) / 2, (h - drawH) / 2, drawW, drawH);
-        }
-
-        ctx.restore();
-
-        try {
-          mockupIconImg.src = canvas.toDataURL('image/png');
-        } catch (e) {}
-        mockupAppName.textContent = appNameInput.value.trim() || 'My GitHub App';
-      }
-
-      function getCanvasCoords(e) {
-        const rect = canvas.getBoundingClientRect();
-        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-        return {
-          x: ((clientX - rect.left) / rect.width) * canvas.width,
-          y: ((clientY - rect.top) / rect.height) * canvas.height
-        };
-      }
-
-      function startDraw(e) {
-        if (currentMode !== 'draw') return;
-        if (e.cancelable) e.preventDefault();
-        isDrawing = true;
-        const pt = getCanvasCoords(e);
-        currentStroke = {
-          color: brushColorInput.value,
-          size: parseInt(brushSizeSlider.value, 10) || 18,
-          points: [pt]
-        };
-        renderCanvas();
-      }
-
-      function moveDraw(e) {
-        if (!isDrawing || currentMode !== 'draw' || !currentStroke) return;
-        if (e.cancelable) e.preventDefault();
-        const pt = getCanvasCoords(e);
-        currentStroke.points.push(pt);
-        renderCanvas();
-      }
-
-      function endDraw() {
-        if (!isDrawing) return;
-        isDrawing = false;
-        if (currentStroke && currentStroke.points.length > 0) {
-          strokes.push(currentStroke);
-        }
-        currentStroke = null;
-        renderCanvas();
-      }
-
-      canvas.addEventListener('mousedown', startDraw);
-      window.addEventListener('mousemove', moveDraw);
-      window.addEventListener('mouseup', endDraw);
-
-      canvas.addEventListener('touchstart', startDraw, { passive: false });
-      canvas.addEventListener('touchmove', moveDraw, { passive: false });
-      window.addEventListener('touchend', endDraw);
-
-      function loadAppsFromStorage() {
-        try {
-          const raw = localStorage.getItem(STORAGE_KEY);
-          savedApps = raw ? JSON.parse(raw) : [];
-        } catch (e) {
-          savedApps = [];
-        }
-      }
-
-      function saveAppsToStorage() {
-        try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(savedApps));
-        } catch (e) {
-          showToast('保存容量がいっぱいです', 'error');
-        }
-      }
-
-      function applySelfAppIcon(appItem) {
-        const faviconEl = document.getElementById('dynamicFavicon');
-        const appleIconEl = document.getElementById('dynamicAppleTouchIcon');
-        const headerIconBox = document.getElementById('headerAppIconBox');
-
-        if (appItem && appItem.iconDataUrl) {
-          if (faviconEl) faviconEl.href = appItem.iconDataUrl;
-          if (appleIconEl) appleIconEl.href = appItem.iconDataUrl;
-          if (headerIconBox) {
-            headerIconBox.className = 'w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shadow-sm overflow-hidden shrink-0';
-            headerIconBox.innerHTML = `<img src="${appItem.iconDataUrl}" alt="${escapeHtml(appItem.name)}" class="w-full h-full object-contain" />`;
-          }
-        } else {
-          if (headerIconBox) {
-            headerIconBox.className = 'w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white font-bold text-xl shadow-sm overflow-hidden shrink-0';
-            headerIconBox.innerHTML = `
-              <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
-              </svg>
-            `;
-          }
-        }
-      }
-
-      function renderLauncher() {
-        launcherCount.textContent = `${savedApps.length}個`;
-        if (savedApps.length === 0) {
-          applySelfAppIcon(null);
-          launcherGrid.innerHTML = `
-            <div class="col-span-full py-6 px-3 text-center text-xs sm:text-sm text-slate-400 border-2 border-dashed border-slate-200 rounded-xl">
-              まだアプリが登録されていません。下のエディタでアイコンを作って「マイ・ランチャーに登録する」を押してください。
-            </div>
-          `;
-          return;
-        }
-
-        let activeSelfApp = savedApps.find((a) => a.id === selectedSelfIconId);
-        if (!activeSelfApp) {
-          activeSelfApp = savedApps[0];
-          selectedSelfIconId = activeSelfApp.id;
-          try {
-            localStorage.setItem(SELF_ICON_KEY, selectedSelfIconId);
-          } catch (e) {}
-        }
-        applySelfAppIcon(activeSelfApp);
-
-        launcherGrid.innerHTML = '';
-        savedApps.forEach((app) => {
-          const isCurrentSelfIcon = app.id === selectedSelfIconId;
-          const card = document.createElement('div');
-          card.className = `group relative flex flex-col items-center p-2 rounded-2xl border transition ${
-            isCurrentSelfIcon
-              ? 'bg-indigo-50/70 border-indigo-200'
-              : 'hover:bg-slate-50 border-slate-100 sm:border-transparent sm:hover:border-slate-200'
-          }`;
-
-          card.innerHTML = `
-            <a href="${escapeHtml(app.url)}" target="_blank" rel="noopener noreferrer" class="flex flex-col items-center w-full focus:outline-none">
-              <img src="${app.iconDataUrl}" alt="${escapeHtml(app.name)}" class="w-14 h-14 sm:w-20 sm:h-20 shadow-md group-hover:scale-105 transition-transform object-contain mb-1.5" />
-              <span class="text-xs font-bold text-slate-800 text-center line-clamp-1 w-full">${escapeHtml(app.name)}</span>
-              <span class="text-[10px] text-slate-400 truncate w-full text-center">${escapeHtml(app.url.replace(/^https?:\/\//, ''))}</span>
-            </a>
-            <button type="button" data-set-self-id="${escapeHtml(app.id)}" class="set-self-icon-btn mt-1.5 px-2 py-0.5 rounded-full text-[10px] font-bold transition ${
-              isCurrentSelfIcon
-                ? 'bg-indigo-600 text-white shadow-sm'
-                : 'bg-slate-100 text-slate-600 hover:bg-indigo-100 hover:text-indigo-700'
-            }">
-              ${isCurrentSelfIcon ? '★ 設定中' : 'アプリに設定'}
-            </button>
-            <button type="button" data-delete-id="${escapeHtml(app.id)}" class="delete-app-btn absolute top-1 right-1 w-6 h-6 rounded-full bg-white/95 border border-slate-200 text-slate-500 hover:text-rose-600 shadow-sm flex items-center justify-center text-xs font-bold transition" title="削除">
-              ×
-            </button>
-          `;
-          launcherGrid.appendChild(card);
-        });
-
-        document.querySelectorAll('.set-self-icon-btn').forEach((btn) => {
-          btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const id = btn.getAttribute('data-set-self-id');
-            selectedSelfIconId = id;
-            try {
-              localStorage.setItem(SELF_ICON_KEY, id);
-            } catch (e) {}
-            renderLauncher();
-            showToast('このアプリのアイコンに設定しました！');
-          });
-        });
-
-        document.querySelectorAll('.delete-app-btn').forEach((btn) => {
-          btn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const id = btn.getAttribute('data-delete-id');
-            savedApps = savedApps.filter((a) => a.id !== id);
-            saveAppsToStorage();
-            renderLauncher();
-            showToast('ランチャーから削除しました');
-          });
-        });
-      }
-
-      appNameInput.addEventListener('input', renderCanvas);
-
-      useGradientToggle.addEventListener('change', () => {
-        const enabled = useGradientToggle.checked;
-        gradientEndContainer.style.opacity = enabled ? '1' : '0.4';
-        gradientAngleContainer.style.opacity = enabled ? '1' : '0.4';
-        renderCanvas();
-      });
-
-      bgColor1.addEventListener('input', () => {
-        bgColor1Label.textContent = bgColor1.value.toUpperCase();
-        renderCanvas();
-      });
-
-      bgColor2.addEventListener('input', () => {
-        bgColor2Label.textContent = bgColor2.value.toUpperCase();
-        renderCanvas();
-      });
-
-      gradientAngle.addEventListener('input', () => {
-        angleValue.textContent = gradientAngle.value;
-        renderCanvas();
-      });
-
-      document.querySelectorAll('#colorPresets button').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const c1 = btn.getAttribute('data-c1');
-          const c2 = btn.getAttribute('data-c2');
-          bgColor1.value = c1;
-          bgColor2.value = c2;
-          bgColor1Label.textContent = c1.toUpperCase();
-          bgColor2Label.textContent = c2.toUpperCase();
-          useGradientToggle.checked = true;
-          gradientEndContainer.style.opacity = '1';
-          gradientAngleContainer.style.opacity = '1';
-          renderCanvas();
-        });
-      });
-
-      cornerRadiusSlider.addEventListener('input', () => {
-        radiusValue.textContent = cornerRadiusSlider.value;
-        renderCanvas();
-      });
-
-      document.querySelectorAll('.radius-preset').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const r = btn.getAttribute('data-radius');
-          cornerRadiusSlider.value = r;
-          radiusValue.textContent = r;
-          renderCanvas();
-        });
-      });
-
-      modeTabs.forEach((tab) => {
-        tab.addEventListener('click', () => {
-          currentMode = tab.getAttribute('data-mode');
-          modeTabs.forEach((t) => {
-            t.classList.remove('active', 'bg-white', 'text-indigo-700', 'shadow-sm');
-            t.classList.add('text-slate-600');
-          });
-          tab.classList.add('active', 'bg-white', 'text-indigo-700', 'shadow-sm');
-          tab.classList.remove('text-slate-600');
-
-          panelText.classList.toggle('hidden', currentMode !== 'text');
-          panelDraw.classList.toggle('hidden', currentMode !== 'draw');
-          panelImage.classList.toggle('hidden', currentMode !== 'image');
-          renderCanvas();
-        });
-      });
-
-      iconTextInput.addEventListener('input', renderCanvas);
-      document.querySelectorAll('.emoji-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          iconTextInput.value = btn.textContent.trim();
-          renderCanvas();
-        });
-      });
-
-      fontSizeSlider.addEventListener('input', () => {
-        fontSizeValue.textContent = fontSizeSlider.value;
-        renderCanvas();
-      });
-
-      textColorInput.addEventListener('input', () => {
-        textColorLabel.textContent = textColorInput.value.toUpperCase();
-        renderCanvas();
-      });
-
-      brushSizeSlider.addEventListener('input', () => {
-        brushSizeValue.textContent = brushSizeSlider.value;
-      });
-
-      undoDrawBtn.addEventListener('click', () => {
-        strokes.pop();
-        renderCanvas();
-      });
-
-      clearDrawBtn.addEventListener('click', () => {
-        strokes = [];
-        renderCanvas();
-      });
-
-      imageUploadInput.addEventListener('change', (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          const img = new Image();
-          img.onload = () => {
-            uploadedImage = img;
-            renderCanvas();
-            showToast('画像を読み込みました');
-          };
-          img.src = ev.target.result;
-        };
-        reader.readAsDataURL(file);
-      });
-
-      imageScaleSlider.addEventListener('input', () => {
-        imageScaleValue.textContent = imageScaleSlider.value;
-        renderCanvas();
-      });
-
-      resetEditorBtn.addEventListener('click', () => {
-        appNameInput.value = 'My GitHub App';
-        githubUrlInput.value = 'https://github.com/';
-        iconTextInput.value = '🚀';
-        strokes = [];
-        uploadedImage = null;
-        renderCanvas();
-        showToast('エディタを初期状態に戻しました');
-      });
-
-      saveLauncherBtn.addEventListener('click', () => {
-        const name = appNameInput.value.trim() || 'My GitHub App';
-        const url = getValidatedUrl();
-        if (!url) {
-          showToast('有効なGitHubのURLを入力してください', 'error');
-          githubUrlInput.focus();
-          return;
-        }
-        const iconDataUrl = canvas.toDataURL('image/png');
-        const newId = 'app-' + Date.now();
-        savedApps.unshift({
-          id: newId,
-          name,
-          url,
-          iconDataUrl
-        });
-        selectedSelfIconId = newId;
-        try {
-          localStorage.setItem(SELF_ICON_KEY, newId);
-        } catch (e) {}
-        saveAppsToStorage();
+      if (saveLauncherItems(items)) {
+        applyIconToThisApp(iconData);
         renderLauncher();
-        showToast(`「${name}」を登録しました！`);
-      });
+        showToast('マイ・ランチャーに登録しました！');
+      }
+    }
 
-      downloadPngBtn.addEventListener('click', () => {
-        const name = (appNameInput.value.trim() || 'app-icon').replace(/[\\/:*?"<>|]/g, '_');
-        const link = document.createElement('a');
-        link.download = `${name}.png`;
-        link.href = canvas.toDataURL('image/png');
-        link.click();
-        showToast('アイコン画像(.png)を保存しました');
-      });
+    function deleteLauncherItem(idx) {
+      const items = getLauncherItems();
+      items.splice(idx, 1);
+      saveLauncherItems(items);
+      renderLauncher();
+      showToast('削除しました');
+    }
 
-      exportHtmlBtn.addEventListener('click', () => {
-        const name = appNameInput.value.trim() || 'My GitHub App';
-        const url = getValidatedUrl();
-        if (!url) {
-          showToast('有効なGitHubのURLを入力してください', 'error');
-          githubUrlInput.focus();
-          return;
+    // バックアップ保存・復元
+    function exportBackup() {
+      const items = getLauncherItems();
+      if (items.length === 0) {
+        alert('保存するランチャーデータがありません。');
+        return;
+      }
+      const blob = new Blob([JSON.stringify(items, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'giticon-launcher-backup.json';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast('バックアップファイルを保存しました');
+    }
+
+    function importBackup(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!Array.isArray(parsed)) throw new Error('Invalid format');
+          if (saveLauncherItems(parsed)) {
+            if (parsed.length > 0 && parsed[0].icon) {
+              applyIconToThisApp(parsed[0].icon);
+            }
+            renderLauncher();
+            showToast(parsed.length + '件のアイコンを復元しました！');
+          }
+        } catch (err) {
+          alert('バックアップファイルの読み込みに失敗しました。正しいJSONファイルを選択してください。');
         }
-        const iconDataUrl = canvas.toDataURL('image/png');
-        const safeName = escapeHtml(name);
-        const safeUrl = escapeHtml(url);
+        e.target.value = '';
+      };
+      reader.readAsText(file);
+    }
 
-        const standaloneHtml = `<!DOCTYPE html>
+    // 専用HTML書き出し・PNG保存・埋め込みコード生成
+    function downloadPng() {
+      const dataUrl = getOptimizedDataUrl(512, true);
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      const safeName = (document.getElementById('appNameInput').value.trim() || 'app-icon').replace(/[^a-zA-Z0-9_-]/g, '_');
+      a.download = safeName + '.png';
+      a.click();
+      showToast('PNG画像をダウンロードしました');
+    }
+
+    function downloadStandaloneHtml() {
+      const name = document.getElementById('appNameInput').value.trim() || 'My GitHub App';
+      let url = document.getElementById('appUrlInput').value.trim() || 'https://github.com/';
+      if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+      const iconSquare = getOptimizedDataUrl(192, false);
+
+      const standalone = `<!DOCTYPE html>
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${safeName}</title>
-  <link rel="icon" type="image/png" href="${iconDataUrl}" />
-  <link rel="apple-touch-icon" href="${iconDataUrl}" />
+  <title>${escapeHtml(name)}</title>
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="${safeName}" />
-  <meta http-equiv="refresh" content="1;url=${safeUrl}" />
-  <style>
-    body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; margin: 0; background: #0f172a; color: #f8fafc; text-align: center; padding: 20px; }
-    img { width: 112px; height: 112px; border-radius: 24px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); margin-bottom: 16px; }
-    a { color: #38bdf8; text-decoration: none; font-weight: bold; margin-top: 12px; display: inline-block; padding: 10px 20px; border: 1px solid #38bdf8; border-radius: 12px; }
-  </style>
+  <meta name="apple-mobile-web-app-title" content="${escapeHtml(name)}" />
+  <link rel="icon" type="image/png" href="${iconSquare}" />
+  <link rel="apple-touch-icon" href="${iconSquare}" />
+  <meta http-equiv="refresh" content="0; url=${escapeHtml(url)}" />
+  <script>window.location.replace(${JSON.stringify(url)});<\/script>
 </head>
-<body>
-  <img src="${iconDataUrl}" alt="${safeName}" />
-  <h2>${safeName}</h2>
-  <p>アプリを起動しています...</p>
-  <a href="${safeUrl}">自動で移動しない場合はこちらをタップ</a>
-  <script>
-    setTimeout(function() { window.location.replace(${JSON.stringify(url)}); }, 600);
-  <\/script>
+<body style="font-family:sans-serif;text-align:center;padding:40px;">
+  <img src="${iconSquare}" alt="${escapeHtml(name)}" style="width:96px;height:96px;border-radius:22px;" />
+  <h2>${escapeHtml(name)}</h2>
+  <p>アプリへ移動しています...<br><a href="${escapeHtml(url)}">自動で開かない場合はこちらをタップ</a></p>
 </body>
 </html>`;
 
-        const blob = new Blob([standaloneHtml], { type: 'text/html;charset=utf-8' });
-        const blobUrl = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = blobUrl;
-        a.download = `${name.replace(/[\\/:*?"<>|]/g, '_')}.html`;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
-        showToast('専用アプリ用HTMLを書き出しました！');
+      const blob = new Blob([standalone], { type: 'text/html' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      const safeName = name.replace(/[^a-zA-Z0-9_-]/g, '_') || 'github-app';
+      a.download = safeName + '.html';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast('専用アプリ用HTMLを書き出しました');
+    }
+
+    function generateEmbedCode() {
+      const name = document.getElementById('appNameInput').value.trim() || 'My GitHub App';
+      const iconSquare = getOptimizedDataUrl(180, false);
+      const code = `<!-- GitIcon Studio アイコン設定 -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="${escapeHtml(name)}">
+<link rel="icon" type="image/png" href="${iconSquare}">
+<link rel="apple-touch-icon" href="${iconSquare}">`;
+
+      document.getElementById('embedCodeText').value = code;
+      document.getElementById('embedCodeBox').classList.remove('hidden');
+    }
+
+    function copyEmbedCode() {
+      const ta = document.getElementById('embedCodeText');
+      ta.select();
+      ta.setSelectionRange(0, 99999);
+      navigator.clipboard.writeText(ta.value).then(() => {
+        showToast('埋め込みコードをコピーしました！');
+      }).catch(() => {
+        document.execCommand('copy');
+        showToast('埋め込みコードをコピーしました！');
       });
+    }
 
-      openEmbedModalBtn.addEventListener('click', () => {
-        const name = escapeHtml(appNameInput.value.trim() || 'My GitHub App');
-        const iconDataUrl = canvas.toDataURL('image/png');
-        const snippet = `<!-- GitIcon Studio 生成アプリアイコン設定 -->
-<link rel="icon" type="image/png" href="${iconDataUrl}" />
-<link rel="apple-touch-icon" href="${iconDataUrl}" />
-<meta name="apple-mobile-web-app-capable" content="yes" />
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<meta name="apple-mobile-web-app-title" content="${name}" />`;
-        embedCodeTextarea.value = snippet;
-        embedModal.classList.remove('hidden');
-      });
+    function resetForm() {
+      document.getElementById('appNameInput').value = 'My GitHub App';
+      document.getElementById('appUrlInput').value = 'https://github.com/';
+      document.getElementById('iconText').value = '🚀';
+      state.drawPaths = [];
+      state.uploadedImg = null;
+      applyPreset('#4f46e5', '#9333ea');
+      setMode('text');
+      showToast('入力をリセットしました');
+    }
 
-      copyEmbedCodeBtn.addEventListener('click', () => {
-        embedCodeTextarea.select();
-        embedCodeTextarea.setSelectionRange(0, 999999);
-        try {
-          document.execCommand('copy');
-          showToast('埋め込み用コードをコピーしました！');
-        } catch (e) {
-          showToast('コピーに失敗しました。手動で選択してコピーしてください', 'error');
-        }
-      });
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
 
-      closeEmbedModalBtn.addEventListener('click', () => embedModal.classList.add('hidden'));
-      closeEmbedFooterBtn.addEventListener('click', () => embedModal.classList.add('hidden'));
+    // プレビューウィンドウのドラッグ移動＆開閉
+    const previewWin = document.getElementById('previewWindow');
+    const previewHeader = document.getElementById('previewHeader');
+    let dragActive = false;
+    let dragOffsetX = 0;
+    let dragOffsetY = 0;
 
-      openGuideBtn.addEventListener('click', () => guideModal.classList.remove('hidden'));
-      closeGuideBtn.addEventListener('click', () => guideModal.classList.add('hidden'));
-      closeGuideFooterBtn.addEventListener('click', () => guideModal.classList.add('hidden'));
+    function onDragStart(e) {
+      if (e.target.id === 'togglePreviewBtn') return;
+      dragActive = true;
+      const rect = previewWin.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      dragOffsetX = clientX - rect.left;
+      dragOffsetY = clientY - rect.top;
+      previewWin.style.right = 'auto';
+      previewWin.style.bottom = 'auto';
+      previewWin.style.left = rect.left + 'px';
+      previewWin.style.top = rect.top + 'px';
+    }
 
-      let isMinimized = false;
-      minimizePreviewBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        isMinimized = !isMinimized;
-        previewWindowBody.classList.toggle('hidden', isMinimized);
-        minimizePreviewBtn.textContent = isMinimized ? '+' : '−';
-      });
+    function onDragMove(e) {
+      if (!dragActive) return;
+      e.preventDefault();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      let newLeft = clientX - dragOffsetX;
+      let newTop = clientY - dragOffsetY;
 
-      if (togglePreviewBtn) {
-        togglePreviewBtn.addEventListener('click', () => {
-          floatingPreviewWindow.style.left = '';
-          floatingPreviewWindow.style.top = '';
-          floatingPreviewWindow.style.right = '16px';
-          floatingPreviewWindow.style.bottom = '16px';
-          isMinimized = false;
-          previewWindowBody.classList.remove('hidden');
-          minimizePreviewBtn.textContent = '−';
-          showToast('プレビュー位置をリセットしました');
-        });
+      const maxLeft = window.innerWidth - previewWin.offsetWidth - 4;
+      const maxTop = window.innerHeight - previewWin.offsetHeight - 4;
+      newLeft = Math.max(4, Math.min(newLeft, maxLeft));
+      newTop = Math.max(4, Math.min(newTop, maxTop));
+
+      previewWin.style.left = newLeft + 'px';
+      previewWin.style.top = newTop + 'px';
+    }
+
+    function onDragEnd() {
+      dragActive = false;
+    }
+
+    previewHeader.addEventListener('mousedown', onDragStart);
+    window.addEventListener('mousemove', onDragMove);
+    window.addEventListener('mouseup', onDragEnd);
+    previewHeader.addEventListener('touchstart', onDragStart, { passive: false });
+    window.addEventListener('touchmove', onDragMove, { passive: false });
+    window.addEventListener('touchend', onDragEnd);
+
+    function resetPreviewPosition() {
+      previewWin.style.left = 'auto';
+      previewWin.style.top = 'auto';
+      previewWin.style.right = '12px';
+      previewWin.style.bottom = '12px';
+      showToast('プレビュー位置をリセットしました');
+    }
+
+    function togglePreviewBody() {
+      const body = document.getElementById('previewBody');
+      const btn = document.getElementById('togglePreviewBtn');
+      if (body.classList.contains('hidden')) {
+        body.classList.remove('hidden');
+        btn.textContent = '−';
+      } else {
+        body.classList.add('hidden');
+        btn.textContent = '＋';
       }
+    }
 
-      let isDraggingPreview = false;
-      let dragOffsetX = 0;
-      let dragOffsetY = 0;
+    function openHelpModal() {
+      document.getElementById('helpModal').classList.remove('hidden');
+    }
 
-      function startDragPreview(e) {
-        if (e.target.closest('button')) return;
-        if (e.cancelable) e.preventDefault();
-        isDraggingPreview = true;
-        const rect = floatingPreviewWindow.getBoundingClientRect();
-        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-        dragOffsetX = clientX - rect.left;
-        dragOffsetY = clientY - rect.top;
-        floatingPreviewWindow.style.right = 'auto';
-        floatingPreviewWindow.style.bottom = 'auto';
-        floatingPreviewWindow.style.left = rect.left + 'px';
-        floatingPreviewWindow.style.top = rect.top + 'px';
-      }
+    function closeHelpModal() {
+      document.getElementById('helpModal').classList.add('hidden');
+    }
 
-      function moveDragPreview(e) {
-        if (!isDraggingPreview) return;
-        if (e.cancelable) e.preventDefault();
-        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-        const maxX = window.innerWidth - floatingPreviewWindow.offsetWidth;
-        const maxY = window.innerHeight - floatingPreviewWindow.offsetHeight;
-        const nextX = Math.max(0, Math.min(maxX, clientX - dragOffsetX));
-        const nextY = Math.max(0, Math.min(maxY, clientY - dragOffsetY));
-        floatingPreviewWindow.style.left = nextX + 'px';
-        floatingPreviewWindow.style.top = nextY + 'px';
-      }
-
-      function endDragPreview() {
-        isDraggingPreview = false;
-      }
-
-      previewDragHandle.addEventListener('mousedown', startDragPreview);
-      window.addEventListener('mousemove', moveDragPreview);
-      window.addEventListener('mouseup', endDragPreview);
-
-      previewDragHandle.addEventListener('touchstart', startDragPreview, { passive: false });
-      window.addEventListener('touchmove', moveDragPreview, { passive: false });
-      window.addEventListener('touchend', endDragPreview);
-
-      loadAppsFromStorage();
-      renderLauncher();
-      renderCanvas();
-    })();
+    // 初期化
+    updateAll();
+    renderLauncher();
+    syncAppOwnIcon();
   </script>
 </body>
 </html>
