@@ -3,7 +3,7 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>GitIcon Studio - 自作アイコン＆GitHubアプリランチャー作成</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -20,8 +20,10 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
   <style>
     html, body {
-      min-height: 100%;
-      height: auto;
+      width: 100%;
+      min-height: 100dvh;
+      margin: 0;
+      padding: 0;
       overflow-x: hidden;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
@@ -37,14 +39,14 @@
         linear-gradient(-45deg, #e2e8f0 25%, transparent 25%), 
         linear-gradient(45deg, transparent 75%, #e2e8f0 75%), 
         linear-gradient(-45deg, transparent 75%, #e2e8f0 75%);
-      background-size: 20px 20px;
-      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
     }
     /* タッチ操作時の選択防止（お絵描きキャンバス用） */
     #iconCanvas {
       touch-action: none;
     }
-    /* フローティングプレビューのドラッグハンドル */
+    /* PC用フローティングプレビューのドラッグハンドル */
     #previewDragHandle {
       touch-action: none;
       cursor: grab;
@@ -52,9 +54,18 @@
     #previewDragHandle:active {
       cursor: grabbing;
     }
+    /* iPhone等での入力時自動ズーム防止 */
+    input, textarea, select {
+      font-size: 16px !important;
+    }
+    @media (min-width: 640px) {
+      input, textarea, select {
+        font-size: 14px !important;
+      }
+    }
   </style>
 </head>
-<body class="w-full flex flex-col">
+<body class="w-full block">
 
   <!-- ヘッダー -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
@@ -78,21 +89,73 @@
           <span>使い方</span>
         </button>
         <button id="togglePreviewBtn" type="button" class="inline-flex items-center gap-1 px-2.5 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition" title="プレビュー位置リセット">
-          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
-          </svg>
-          <span class="hidden sm:inline">プレビュー位置リセット</span>
+          <span>位置リセット</span>
         </button>
       </div>
     </div>
   </header>
 
   <!-- トースト通知エリア -->
-  <div id="toastContainer" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-[90%] max-w-sm"></div>
+  <div id="toastContainer" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none w-[92%] max-w-sm"></div>
 
-  <!-- メインコンテンツ（iPhoneで最下部がフローティングプレビューに隠れないようpb-64を確保） -->
+  <!-- ライブプレビュー（PC・スマホ共通で独立したフローティング別枠＆ドラッグ移動可能） -->
+  <aside id="floatingPreviewWindow" class="fixed bottom-4 right-4 z-40 w-[165px] sm:w-[205px] bg-white/95 backdrop-blur-md border-2 border-indigo-300 rounded-2xl shadow-2xl overflow-hidden select-none">
+    <!-- ドラッグハンドル（ヘッダーバー） -->
+    <div id="previewDragHandle" class="bg-gradient-to-r from-indigo-600 to-violet-600 text-white px-2.5 py-1.5 flex items-center justify-between">
+      <div class="flex items-center gap-1 min-w-0">
+        <svg class="w-3.5 h-3.5 opacity-85 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16"></path>
+        </svg>
+        <span class="text-[11px] font-extrabold tracking-tight truncate">プレビュー</span>
+      </div>
+      <div class="flex items-center gap-1 shrink-0">
+        <button type="button" id="minimizePreviewBtn" class="w-6 h-5 rounded bg-white/20 hover:bg-white/30 flex items-center justify-center text-xs font-bold transition" title="折りたたみ / 展開">
+          −
+        </button>
+      </div>
+    </div>
+
+    <!-- プレビュー本体（コンパクトサイズ） -->
+    <div id="previewWindowBody" class="p-2 flex flex-col items-center justify-center gap-2">
+      <!-- 実寸編集キャンバス -->
+      <div class="flex flex-col items-center">
+        <div class="checkerboard p-1 rounded-xl border border-slate-200 shadow-inner">
+          <canvas id="iconCanvas" width="512" height="512" class="w-24 h-24 sm:w-28 sm:h-28 block cursor-crosshair"></canvas>
+        </div>
+        <span class="text-[9px] text-slate-500 mt-1 text-center leading-tight">※ペン時はここを指で描画</span>
+      </div>
+
+      <!-- スマホホーム画面風モックアップ -->
+      <div class="w-full bg-gradient-to-b from-slate-800 to-slate-900 rounded-xl p-1.5 text-white shadow-md border border-slate-700">
+        <div class="flex items-center justify-between text-[7px] text-slate-400 mb-1 px-0.5">
+          <span>9:41</span>
+          <span class="w-6 h-1 bg-black rounded-full"></span>
+          <span>5G</span>
+        </div>
+        <div class="grid grid-cols-3 gap-1 items-start justify-items-center py-0.5">
+          <!-- ダミーアプリアイコン1 -->
+          <div class="flex flex-col items-center gap-0.5 opacity-60">
+            <div class="w-7 h-7 rounded-lg bg-sky-500 flex items-center justify-center text-[10px]">📅</div>
+            <span class="text-[7px] truncate w-9 text-center">予定</span>
+          </div>
+          <!-- 作成中の自作アイコン -->
+          <div class="flex flex-col items-center gap-0.5">
+            <img id="mockupIconImg" alt="Preview" class="w-7 h-7 shadow-md object-contain" />
+            <span id="mockupAppName" class="text-[7px] font-semibold truncate w-11 text-center text-white">My GitHub App</span>
+          </div>
+          <!-- ダミーアプリアイコン2 -->
+          <div class="flex flex-col items-center gap-0.5 opacity-60">
+            <div class="w-7 h-7 rounded-lg bg-amber-500 flex items-center justify-center text-[10px]">⚙️</div>
+            <span class="text-[7px] truncate w-9 text-center">設定</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- メインコンテンツ -->
   <main class="w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-5 pb-64 space-y-6">
+  <main class="w-full max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-5 pb-24 space-y-6">
 
     <!-- セクション1: マイ・アプリランチャー（登録済みアイコン一覧） -->
     <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6">
@@ -124,46 +187,11 @@
               <span class="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-700 text-xs font-extrabold flex items-center justify-center">1</span>
               アプリ名とGitHubリンク設定
             </h2>
-            <button id="resetEditorBtn" type="button" class="text-xs font-medium text-slate-500 hover:text-slate-800 underline">リセット</button>
+            <button id="resetEditorBtn" type="button" class="text-xs font-medium text-slate-500 hover:text-slate-800 underline py-1 px-2">リセット</button>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label for="appNameInput" class="block text-xs font-bold text-slate-700 mb-1.5">アプリ名（アイコン下の表示名）</label>
               <input type="text" id="appNameInput" value="My GitHub App" placeholder="例: タスク管理アプリ"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition" />
-            </div>
-            <div>
-              <label for="githubUrlInput" class="block text-xs font-bold text-slate-700 mb-1.5">リンク先 GitHub URL</label>
-              <input type="url" id="githubUrlInput" value="https://github.com/" placeholder="https://username.github.io/my-app/"
-                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition" />
-            </div>
-          </div>
-          <p class="text-xs text-slate-500 bg-slate-50 p-3 rounded-xl border border-slate-100">
-            💡 <strong>ヒント:</strong> Webアプリとして動かす場合は GitHub Pages のURL（<code class="text-indigo-600">https://ユーザー名.github.io/リポジトリ名/</code>）を入力してください。
-          </p>
-        </div>
-
-        <!-- 2. アイコンデザイン作成 -->
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6 space-y-6">
-          <h2 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
-            <span class="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-700 text-xs font-extrabold flex items-center justify-center">2</span>
-            アイコンのデザイン作成
-          </h2>
-
-          <!-- 背景カラー＆グラデーション設定 -->
-          <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <label class="text-xs font-bold text-slate-700">背景スタイル</label>
-              <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700">
-                <input type="checkbox" id="useGradientToggle" checked class="rounded text-indigo-600 focus:ring-indigo-500 w-4 h-4">
-                <span>グラデーションを使う</span>
-              </label>
-            </div>
-
-            <!-- カラープリセット -->
-            <div class="flex flex-wrap gap-2.5" id="colorPresets">
-              <button type="button" data-c1="#4f46e5" data-c2="#9333ea" class="w-8 h-8 rounded-full border-2 border-white shadow ring-1 ring-slate-200 hover:scale-110 transition" style="background: linear-gradient(135deg, #4f46e5, #9333ea);" title="インディゴパープル"></button>
-              <button type="button" data-c1="#0ea5e9" data-c2="#2563eb" class="w-8 h-8 rounded-full border-2 border-white shadow ring-1 ring-slate-200 hover:scale-110 transition" style="background: linear-gradient(135deg, #0ea5e9, #2563eb);" title="オーシャンブルー"></button>
-              <button type="button" data-c1="#10b981" data-c2="#059669" class="w-8 h-8 rounded-full border-2 border-white shadow ring-1 ring-slate-200 hover:scale-110 transition" style="background: linear-gradient(135deg, #10b981, #059669);" title="エメラルド"></button>
-              <button type="button" data-c1="#f59e0b" data-c2="#ef4444" class="w-8 h-8 rounded-full border-2 border-white shadow ring-1 ring-slate-200 hover:scale-110 transition" style="background: linear-g
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500 
